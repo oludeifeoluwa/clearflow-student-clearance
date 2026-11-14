@@ -1,0 +1,41 @@
+{% extends "layout_app.html" %}
+{% block title %}Faculties & departments{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Organisation</div><h1>Faculties &amp; departments</h1><p>Departments determine which Head of Department and Faculty Officer see each student.</p></div></div>
+<div class="split">
+  <div class="stack">
+    {% for fac in faculties %}
+    <section class="card">
+      <div class="card-head">
+        <form method="post" action="{{ url_for('admin.structure_edit', kind='faculty', oid=fac.id) }}" class="row" style="flex:1">{{ csrf_field() }}
+          <span class="tag mono">{{ fac.code }}</span>
+          <input class="input input-sm" name="name" value="{{ fac.name }}" style="max-width:360px;font-weight:600" aria-label="Faculty name">
+          <button class="btn btn-sm btn-ghost">Save</button></form>
+        <form method="post" action="{{ url_for('admin.structure_edit', kind='faculty', oid=fac.id) }}" data-confirm="Delete {{ fac.name }}?">{{ csrf_field() }}<input type="hidden" name="delete" value="1"><button class="btn btn-sm btn-ghost" aria-label="Delete faculty">{{ icon('trash', 15) }}</button></form>
+      </div>
+      <div class="table-wrap"><table class="table compact"><tbody>
+        {% for d in fac.departments %}
+        <tr><td style="width:90px"><span class="mono small muted">{{ d.code }}</span></td>
+          <td><form method="post" action="{{ url_for('admin.structure_edit', kind='department', oid=d.id) }}" class="row">{{ csrf_field() }}<input class="input input-sm" name="name" value="{{ d.name }}" aria-label="Department name"><button class="btn btn-sm btn-ghost">Save</button></form></td>
+          <td class="t-sub nowrap">{{ counts.get(d.id, 0) }} students</td>
+          <td style="text-align:right"><form method="post" action="{{ url_for('admin.structure_edit', kind='department', oid=d.id) }}" data-confirm="Delete {{ d.name }}?">{{ csrf_field() }}<input type="hidden" name="delete" value="1"><button class="btn btn-sm btn-ghost" aria-label="Delete department">{{ icon('trash', 15) }}</button></form></td></tr>
+        {% else %}<tr><td class="muted small">No departments yet.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+    {% endfor %}
+  </div>
+  <aside class="stack">
+    <form method="post" class="card">{{ csrf_field() }}<input type="hidden" name="kind" value="faculty">
+      <div class="card-head"><h2>New faculty</h2></div>
+      <div class="card-body fields"><div class="field"><label for="fname">Name</label><input class="input" id="fname" name="name" required placeholder="Faculty of Law"></div>
+        <div class="field"><label for="fcode">Code</label><input class="input mono" id="fcode" name="code" required placeholder="LAW"></div></div>
+      <div class="card-foot"><button class="btn btn-primary btn-block">Add faculty</button></div></form>
+    <form method="post" class="card">{{ csrf_field() }}<input type="hidden" name="kind" value="department">
+      <div class="card-head"><h2>New department</h2></div>
+      <div class="card-body fields"><div class="field"><label for="dfac">Faculty</label><select class="input" id="dfac" name="faculty_id">{% for f in faculties %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="dname">Name</label><input class="input" id="dname" name="name" required></div>
+        <div class="field"><label for="dcode">Code</label><input class="input mono" id="dcode" name="code" required placeholder="PHY"></div></div>
+      <div class="card-foot"><button class="btn btn-primary btn-block">Add department</button></div></form>
+  </aside>
+</div>
+{% endblock %}

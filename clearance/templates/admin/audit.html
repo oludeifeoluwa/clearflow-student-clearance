@@ -1,0 +1,21 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import pager with context %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Security</div><h1>Audit log</h1><p>An append-only record of sign-ins, decisions, uploads and administrative changes.</p></div></div>
+<nav class="tabs"><a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if not action }}">All</a>
+  {% for p in prefixes %}<a href="{{ url_for('admin.audit_log', action=p) }}" class="{{ 'active' if action == p }}">{{ p|title }}</a>{% endfor %}</nav>
+<section class="card">
+  <div class="table-wrap"><table class="table compact">
+    <thead><tr><th>When</th><th>Action</th><th>User</th><th class="hide-sm">Target</th><th class="hide-sm">Details</th><th class="hide-sm">IP</th></tr></thead>
+    <tbody>{% for a in page.items %}
+      <tr><td class="t-sub nowrap">{{ a.created_at|dt('%d %b %H:%M:%S') }}</td>
+        <td><span class="mono small" style="color:{{ 'var(--bad)' if 'denied' in a.action or 'failed' in a.action or 'revoke' in a.action else 'inherit' }}">{{ a.action }}</span></td>
+        <td class="small">{{ a.user.full_name if a.user else '—' }}</td>
+        <td class="hide-sm small mono">{{ a.entity }}{% if a.entity_id %}:{{ a.entity_id }}{% endif %}</td>
+        <td class="hide-sm small muted" style="max-width:340px">{{ a.details|truncate(90) }}</td>
+        <td class="hide-sm xs muted mono">{{ a.ip_address }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">No entries.</td></tr>{% endfor %}</tbody></table></div>
+  {{ pager(page, 'admin.audit_log') }}
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import badge, empty, pager with context %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">{{ g.user.office.name }}</div><h1>Review queue</h1><p>Applications routed to your office. Only students within your assigned scope are shown.</p></div>
+  <form class="input-icon" method="get" style="width:300px;max-width:100%">{{ icon('search', 16) }}<input type="hidden" name="status" value="{{ status }}">
+    <input class="input" name="q" value="{{ q }}" placeholder="Search name, matric or reference" aria-label="Search"></form></div>
+<nav class="tabs">
+  {% for key, label in [('pending','Pending'),('approved','Approved'),('rejected','Rejected'),('all','All')] %}
+    <a href="{{ url_for('officer.queue', status=key, q=q or None) }}" class="{{ 'active' if status == key }}">{{ label }}{% if key in counts %} <span class="n">{{ counts[key] }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+<section class="card">
+  {% if page.items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Student</th><th class="hide-sm">Department</th><th class="hide-sm">Type</th><th>Reference</th><th>{{ 'Waiting' if status == 'pending' else 'Decided' }}</th><th>Status</th></tr></thead>
+    <tbody>{% for d in page.items %}{% set s = d.request.student %}
+      <tr class="clickable" data-href="{{ url_for('officer.review', decision_id=d.id) }}">
+        <td><div class="person"><span class="avatar">{{ s.user.initials }}</span><div><a class="t-title" style="color:inherit" href="{{ url_for('officer.review', decision_id=d.id) }}">{{ s.user.full_name }}</a><div class="t-sub mono">{{ s.matric_no }}</div></div></div></td>
+        <td class="hide-sm"><div class="small">{{ s.department.name }}</div><div class="t-sub">{{ s.level }} level</div></td>
+        <td class="hide-sm small">{{ d.request.category.name }}</td>
+        <td class="mono small">{{ d.request.reference }}</td>
+        <td class="t-sub nowrap">{% if status == 'pending' %}{% set age = (now_dt - d.activated_at).days if d.activated_at else 0 %}<span style="{{ 'color:var(--bad);font-weight:600' if age >= 3 }}">{{ d.activated_at|ago }}</span>{% else %}{{ d.decided_at|ago }}{% endif %}</td>
+        <td>{% if d.status == 'pending' and d.student_response %}<span class="badge b-in_progress">Resubmitted</span>{% else %}{{ badge(d.status) }}{% endif %}</td>
+      </tr>{% endfor %}</tbody></table></div>
+  {{ pager(page, 'officer.queue') }}
+  {% else %}
+    {{ empty('inbox', 'No applications here', 'Try another tab or clear your search.' if q else 'New requests will appear when students reach your stage.') }}
+  {% endif %}
+</section>
+{% endblock %}

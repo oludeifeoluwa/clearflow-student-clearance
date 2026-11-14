@@ -1,0 +1,31 @@
+{% extends "layout_app.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Reporting</div><h1>Clearance reports</h1><p>Completed, pending and rejected applications — filter, then export or print.</p></div>
+  <div class="actions"><button class="btn no-print" data-print>{{ icon('printer', 16) }} Print</button><a class="btn btn-primary" href="{{ url_for('admin.export_csv', **args) }}">{{ icon('download', 16) }} Export CSV</a></div></div>
+<div class="no-print">{% include "admin/_filters.html" %}</div>
+<div class="grid grid-4" style="margin-bottom:22px">
+  <div class="card stat"><div class="stat-top">Applications</div><div class="stat-value">{{ total }}</div><div class="stat-note">matching filters</div></div>
+  <div class="card stat"><div class="stat-top">Completed<span class="stat-icon ok">{{ icon('check', 16) }}</span></div><div class="stat-value">{{ summary.completed }}</div><div class="stat-note">{{ ((100 * summary.completed / total) if total else 0)|round|int }}% clearance rate</div></div>
+  <div class="card stat"><div class="stat-top">Pending<span class="stat-icon warn">{{ icon('hourglass', 16) }}</span></div><div class="stat-value">{{ summary.in_progress }}</div><div class="stat-note">awaiting offices</div></div>
+  <div class="card stat"><div class="stat-top">Rejected<span class="stat-icon bad">{{ icon('x', 16) }}</span></div><div class="stat-value">{{ summary.action_required }}</div><div class="stat-note">avg. {{ '%.1f'|format(avg_days) if avg_days is not none else '—' }} days to clear</div></div>
+</div>
+<div class="grid grid-2">
+  {% for title, data in [('By category', by_cat), ('By department', by_dept)] %}
+  <section class="card"><div class="card-head"><h2>{{ title }}</h2></div>
+    <div class="table-wrap"><table class="table compact">
+      <thead><tr><th>{{ title[3:]|title }}</th><th>Total</th><th>Cleared</th><th>Pending</th><th>Rejected</th><th style="width:120px"></th></tr></thead>
+      <tbody>{% for name, b in data|dictsort %}
+        <tr><td class="t-title">{{ name }}</td><td>{{ b.total }}</td><td>{{ b.completed }}</td><td>{{ b.in_progress }}</td><td>{{ b.action_required }}</td>
+          <td><div class="bar-stack"><span class="seg-approved" style="width:{{ 100 * b.completed / b.total }}%"></span><span class="seg-pending" style="width:{{ 100 * b.in_progress / b.total }}%"></span><span class="seg-rejected" style="width:{{ 100 * b.action_required / b.total }}%"></span></div></td></tr>
+      {% else %}<tr><td colspan="6" class="muted small">No data.</td></tr>{% endfor %}</tbody></table></div></section>
+  {% endfor %}
+  <section class="card" style="grid-column:1/-1"><div class="card-head"><div><h2>By office</h2><div class="sub">Decisions on the applications above</div></div>
+    <div class="legend"><span><i class="seg-approved"></i>Approved</span><span><i class="seg-pending"></i>Pending</span><span><i class="seg-rejected"></i>Rejected</span><span><i class="seg-waiting"></i>Queued</span></div></div>
+    <div class="table-wrap"><table class="table compact"><tbody>{% for name, b in by_office|dictsort %}{% set t = (b.approved + b.pending + b.rejected + b.waiting) or 1 %}
+      <tr><td class="t-title" style="width:230px">{{ name }}</td>
+        <td><div class="bar-stack">{% for k in ('approved','pending','rejected','waiting') %}<span class="seg-{{ k }}" style="width:{{ 100 * b[k] / t }}%"></span>{% endfor %}</div></td>
+        <td class="t-sub nowrap" style="width:220px">{{ b.approved }} approved · {{ b.pending }} pending · {{ b.rejected }} rejected</td></tr>
+    {% else %}<tr><td class="muted small">No data.</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{% endblock %}

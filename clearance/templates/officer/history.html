@@ -1,0 +1,21 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import badge, empty, pager with context %}
+{% block title %}My decisions{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">{{ g.user.office.name }}</div><h1>My decisions</h1><p>A permanent record of every application you've approved or rejected.</p></div></div>
+<section class="card">
+  {% if page.items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Student</th><th>Reference</th><th>Decision</th><th class="hide-sm">Comment</th><th>When</th></tr></thead>
+    <tbody>{% for l in page.items %}{% set s = l.decision.request.student %}
+      <tr class="clickable" data-href="{{ url_for('officer.review', decision_id=l.decision_id) }}">
+        <td><div class="t-title">{{ s.user.full_name }}</div><div class="t-sub mono">{{ s.matric_no }}</div></td>
+        <td class="mono small">{{ l.decision.request.reference }}</td>
+        <td>{{ badge(l.action) }}</td>
+        <td class="hide-sm small muted" style="max-width:320px">{{ l.comment|truncate(80) if l.comment else '—' }}</td>
+        <td class="t-sub nowrap">{{ l.created_at|dt }}</td>
+      </tr>{% endfor %}</tbody></table></div>
+  {{ pager(page, 'officer.history') }}
+  {% else %}{{ empty('history', 'No decisions yet', 'Approvals and rejections you make will be listed here.') }}{% endif %}
+</section>
+{% endblock %}

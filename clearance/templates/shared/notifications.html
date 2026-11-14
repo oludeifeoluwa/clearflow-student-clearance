@@ -1,0 +1,33 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import empty with context %}
+{% block title %}Notifications{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block foot_left %}{{ icon('bell', 15) }} {{ product }} In-System Alert Notification Dispatcher{% endblock %}
+{% block content %}
+{% set groups = {'approvals': ['success'], 'action': ['danger', 'warning'], 'system': ['info']} %}
+{% set f = request.args.get('f', 'all') %}
+{% set shown = items if f not in groups else items|selectattr('kind', 'in', groups[f])|list %}
+<div class="crumb"><a href="{{ url_for('public.home') }}">{{ icon('arrow-left', 14) }} Back to Dashboard</a></div>
+<div class="page-head" style="margin-bottom:20px"><div><h1>Notifications &amp; Decision Alerts</h1><p>Real-time updates on office reviews, file checks and clearance milestones. Important ones are also emailed to {{ g.user.email }}.</p></div>
+  {% if unread_count %}<form method="post" action="{{ url_for('account.read_all') }}">{{ csrf_field() }}<button class="btn">{{ icon('mail', 15) }} Mark All as Read</button></form>{% endif %}</div>
+<nav class="filter-chips" aria-label="Filter notifications">
+  {% for key, label in [('all','All Updates'),('approvals','Office Approvals'),('action','Action Alerts'),('system','System Notices')] %}
+    {% set n = items|length if key == 'all' else items|selectattr('kind', 'in', groups[key])|list|length %}
+    <a href="{{ url_for('account.notifications', f=key if key != 'all' else None) }}" class="{{ 'active' if f == key }}">{{ label }} ({{ n }})</a>
+  {% endfor %}
+</nav>
+{% for n in shown %}
+  <div class="note-card {{ n.kind }} {{ 'unread' if not n.is_read }} {{ 'highlight' if not n.is_read and n.kind == 'info' and loop.first }}">
+    <span class="note-ic">{{ icon({'success':'check-circle','danger':'x-circle','warning':'alert','info':'bell'}.get(n.kind,'bell'), 18) }}</span>
+    <div class="note-body">
+      <div class="note-top"><h3>{{ n.title }}{% if not n.is_read %} <span class="badge b-brand plain" style="height:20px;font-size:11px;vertical-align:2px">New</span>{% endif %}</h3><span class="note-time">{{ n.created_at|dt('%d %b %Y, %I:%M %p') }}</span></div>
+      <p>{{ n.message }}</p>
+      {% if n.link or not n.is_read %}
+      <form method="post" action="{{ url_for('account.open_notification', nid=n.id) }}">{{ csrf_field() }}
+        <button class="open">{{ 'View details' if n.link else 'Mark as read' }} {{ icon('arrow-right', 13) }}</button></form>{% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="card">{{ empty('bell', 'Nothing here yet', "We'll let you know when something changes.") }}</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,87 @@
+{% macro flashes() %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes" role="status">
+        {% for cat, msg in messages %}
+          {% set ic = {'success':'check-circle','danger':'x-circle','warning':'alert','dev':'key'}.get(cat, 'info') %}
+          <div class="alert alert-{{ cat }}">{{ icon(ic) }}<div>{% if cat == 'dev' %}{{ msg|safe }}{% else %}{{ msg }}{% endif %}</div>
+            <button class="close" type="button" aria-label="Dismiss">{{ icon('x', 16) }}</button></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+{% endmacro %}
+
+{% macro badge(status, label=None) -%}
+  {%- set ic = {'approved':'check-circle','completed':'check-circle','rejected':'x-circle','action_required':'alert','pending':'clock','reupload':'upload','in_progress':'hourglass'}.get(status) -%}
+  <span class="badge b-{{ status }}">{% if ic %}{{ icon(ic, 13) }}{% endif %}{{ label or status|status_label }}</span>
+{%- endmacro %}
+
+{% macro status_icon(status) -%}
+  {{ icon({'approved':'check','rejected':'x','pending':'hourglass','reupload':'upload'}.get(status, 'clock'), 18) }}
+{%- endmacro %}
+
+{% macro field(name, label, value='', type='text', errors={}, hint='', required=false, attrs='') %}
+  <div class="field">
+    <label for="{{ name }}">{{ label }}{% if required %} <span class="muted">*</span>{% endif %}</label>
+    <input class="input {% if errors.get(name) %}invalid{% endif %}" id="{{ name }}" name="{{ name }}" type="{{ type }}"
+           value="{{ value or '' }}" {% if required %}required{% endif %} {{ attrs|safe }}
+           {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-err"{% endif %}>
+    {% if errors.get(name) %}<div class="error-text" id="{{ name }}-err">{{ errors[name] }}</div>
+    {% elif hint %}<div class="hint">{{ hint }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro empty(ic, title, text='') %}
+  <div class="empty"><div class="icon-wrap">{{ icon(ic, 24) }}</div><h3>{{ title }}</h3>{% if text %}<p class="small">{{ text }}</p>{% endif %}{{ caller() if caller }}</div>
+{% endmacro %}
+
+{% macro pager(page, endpoint) %}
+  {% if page.pages > 1 %}
+  <div class="pager">
+    {% set args = request.args.to_dict() %}
+    {% if page.has_prev %}{% set _ = args.update(page=page.prev_num) %}<a class="btn btn-sm" href="{{ url_for(endpoint, **args) }}">Previous</a>{% else %}<span class="btn btn-sm" aria-disabled="true" style="opacity:.4">Previous</span>{% endif %}
+    <span>Page {{ page.page }} of {{ page.pages }}</span>
+    {% if page.has_next %}{% set _ = args.update(page=page.next_num) %}<a class="btn btn-sm" href="{{ url_for(endpoint, **args) }}">Next</a>{% else %}<span class="btn btn-sm" aria-disabled="true" style="opacity:.4">Next</span>{% endif %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro file_chip(doc, can_delete=false, back='') %}
+  <span class="file-chip">
+    <span class="ext {{ doc.ext }}">{{ doc.ext }}</span>
+    <a class="name" href="{{ url_for('account.document', doc_id=doc.id) }}" target="_blank" rel="noopener" title="{{ doc.original_name }}">{{ doc.original_name }}</a>
+    <span class="xs muted">{{ doc.size_label }}</span>
+    {% if can_delete %}
+    <form method="post" action="{{ url_for('student.delete_doc', ref=doc.request.reference or doc.request.id, doc_id=doc.id) }}" data-confirm="Remove {{ doc.original_name }}?">
+      {{ csrf_field() }}<input type="hidden" name="back" value="{{ back }}">
+      <button type="submit" aria-label="Remove {{ doc.original_name }}">{{ icon('x', 15) }}</button>
+    </form>
+    {% endif %}
+  </span>
+{% endmacro %}
+
+{% macro office_list(stages, show_officer=false) %}
+  <div class="offices">
+    {% for stage, items in stages|dictsort %}
+      <div class="stage-label">Stage {{ stage }}{% if items|length > 1 %} · runs in parallel{% endif %}</div>
+      {% for d in items %}{% set st = d.display_status %}
+        <div class="office-row is-{{ d.status }}">
+          <div class="office-mark {{ st }}">{{ status_icon(st) }}</div>
+          <div style="min-width:0">
+            <div class="office-name">{{ d.office.name }}{% if not d.is_mandatory %} <span class="tag">Optional</span>{% endif %}</div>
+            <div class="office-meta">
+              {% if d.status in ('approved','rejected') %}{{ st|status_label }} {{ d.decided_at|ago }}{% if show_officer and d.officer %} by {{ d.officer.full_name }}{% endif %}
+              {% elif d.status == 'pending' %}Under review since {{ d.activated_at|dt('%d %b') }}
+              {% else %}Opens after stage {{ stage - 1 }} offices clear you{% endif %}
+            </div>
+            {% if d.comment %}<div class="office-note {{ 'warn' if st == 'reupload' else ('bad' if st == 'rejected') }}"><div class="who">{{ d.officer.full_name if d.officer else d.office.name }}</div>{{ d.comment }}</div>{% endif %}
+            {% if d.student_response and d.status == 'pending' %}<div class="office-note"><div class="who">Student's response</div>{{ d.student_response }}</div>{% endif %}
+            {{ caller(d) if caller }}
+          </div>
+          <div>{{ badge(st) }}</div>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+{% endmacro %}

@@ -1,0 +1,19 @@
+{% extends "layout_app.html" %}
+{% block title %}Application submitted{% endblock %}
+{% block content %}
+<div class="card card-pad" style="max-width:640px;margin:32px auto;text-align:center;padding:44px 32px">
+  <div class="verify-badge valid" style="margin:0 auto 18px;width:64px;height:64px;border-radius:50%">{{ icon('check', 32) }}</div>
+  <div class="eyebrow">Submission confirmed</div>
+  <h1 style="margin-top:8px">Your application is on its way</h1>
+  <p class="muted" style="margin:12px auto 24px;max-width:46ch">Keep this reference number. You'll be notified in-app and by email each time an office makes a decision.</p>
+  <div class="card tint" style="display:inline-block;padding:14px 26px;margin-bottom:26px">
+    <div class="xs muted" style="text-transform:uppercase;letter-spacing:.08em">Reference number</div>
+    <div class="mono" style="font-size:22px;font-weight:600;margin-top:4px">{{ req.reference }}</div>
+    <div class="xs muted" style="margin-top:4px">Submitted {{ req.submitted_at|dt }}</div>
+  </div>
+  <div class="actions" style="justify-content:center">
+    <a class="btn btn-primary" href="{{ url_for('student.application', ref=req.reference) }}">Track progress {{ icon('arrow-right', 16) }}</a>
+    <a class="btn" href="{{ url_for('student.dashboard') }}">Dashboard</a>
+  </div>
+</div>
+{% endblock %}

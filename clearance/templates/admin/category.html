@@ -1,0 +1,72 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ cat.name }} workflow{% endblock %}
+{% block crumbs %}<a href="{{ url_for('admin.categories') }}">Categories</a> / <span>{{ cat.name }}</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Category · <span class="mono">{{ cat.code }}</span></div><h1>{{ cat.name }}</h1><p>Changes to the workflow apply to applications submitted afterwards; in-flight applications keep their routing.</p></div>
+  {% if cat.period_open %}<span class="badge b-approved">Open for applications</span>{% else %}<span class="badge b-waiting">Closed</span>{% endif %}</div>
+<div class="split split-wide">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><div><h2>Workflow</h2><div class="sub">Offices in a stage work in parallel. A stage opens when every mandatory office before it approves.</div></div></div>
+      {% for stage, steps in stages|dictsort %}
+        <div class="stage-label">Stage {{ stage }}</div>
+        {% for s in steps %}
+        <div class="office-row" style="grid-template-columns:40px 1fr auto">
+          <div class="office-mark">{{ icon('building', 18) }}</div>
+          <div><div class="office-name">{{ s.office.name }}</div><div class="office-meta">{{ s.office.scope|title }} scope{% if not s.office.is_active %} · <span style="color:var(--bad)">office inactive</span>{% endif %}</div></div>
+          <div class="row wrap">
+            <form method="post" class="row">{{ csrf_field() }}<input type="hidden" name="action" value="update_step"><input type="hidden" name="step_id" value="{{ s.id }}">
+              <select class="input input-sm" name="stage" style="width:112px" aria-label="Stage">{% for n in range(1, 7) %}<option value="{{ n }}" {{ 'selected' if n == s.stage }}>Stage {{ n }}</option>{% endfor %}</select>
+              <label class="check small" style="align-items:center"><input type="checkbox" name="is_mandatory" {{ 'checked' if s.is_mandatory }}> Mandatory</label>
+              <button class="btn btn-sm">Save</button></form>
+            <form method="post" data-confirm="Remove {{ s.office.name }} from this workflow?">{{ csrf_field() }}<input type="hidden" name="action" value="remove_step"><input type="hidden" name="step_id" value="{{ s.id }}"><button class="btn btn-sm btn-ghost" aria-label="Remove">{{ icon('trash', 15) }}</button></form>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}<div class="card-body muted small">No offices yet — add the first one below.</div>{% endfor %}
+      {% if available %}
+      <form method="post" class="card-foot row wrap">{{ csrf_field() }}<input type="hidden" name="action" value="add_step">
+        <select class="input input-sm" name="office_id" style="flex:1;min-width:180px" aria-label="Office">{% for o in available %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+        <select class="input input-sm" name="stage" style="width:112px" aria-label="Stage">{% for n in range(1, 7) %}<option value="{{ n }}">Stage {{ n }}</option>{% endfor %}</select>
+        <label class="check small" style="align-items:center"><input type="checkbox" name="is_mandatory" checked> Mandatory</label>
+        <button class="btn btn-sm btn-primary">{{ icon('plus', 14) }} Add office</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Required documents</h2><div class="sub">Students must upload every required item before submitting.</div></div></div>
+      <div class="table-wrap"><table class="table compact"><tbody>
+        {% for r in cat.requirements %}
+          <tr><td><div class="t-title">{{ r.name }}</div><div class="t-sub">{{ r.description }}{% if r.office %} · {{ r.office.name }}{% endif %}</div></td>
+            <td>{% if r.is_required %}<span class="badge b-pending plain">Required</span>{% else %}<span class="tag">Optional</span>{% endif %}</td>
+            <td style="text-align:right"><form method="post" data-confirm="Remove “{{ r.name }}”?">{{ csrf_field() }}<input type="hidden" name="action" value="remove_doc"><input type="hidden" name="doc_id" value="{{ r.id }}"><button class="btn btn-sm btn-ghost" aria-label="Remove">{{ icon('trash', 15) }}</button></form></td></tr>
+        {% else %}<tr><td class="muted small">No documents required.</td></tr>{% endfor %}
+      </tbody></table></div>
+      <form method="post" class="card-foot fields">{{ csrf_field() }}<input type="hidden" name="action" value="add_doc">
+        <div class="fields-2"><input class="input input-sm" name="doc_name" placeholder="Document name" required aria-label="Document name">
+          <input class="input input-sm" name="doc_description" placeholder="Guidance for students (optional)" aria-label="Description"></div>
+        <div class="row wrap"><select class="input input-sm" name="doc_office_id" style="flex:1;min-width:180px" aria-label="Checked by"><option value="">Checked by any office</option>{% for o in offices %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+          <label class="check small" style="align-items:center"><input type="checkbox" name="doc_required" checked> Required</label>
+          <button class="btn btn-sm btn-primary">{{ icon('plus', 14) }} Add document</button></div>
+      </form>
+    </section>
+  </div>
+
+  <form method="post" class="card">{{ csrf_field() }}<input type="hidden" name="action" value="details">
+    <div class="card-head"><h2>Settings &amp; period</h2></div>
+    <div class="card-body fields">
+      <div class="field"><label for="name">Name</label><input class="input" id="name" name="name" value="{{ cat.name }}"></div>
+      <div class="fields-2">
+        <div class="field"><label for="period_start">Opens</label><input class="input" type="date" id="period_start" name="period_start" value="{{ cat.period_start or '' }}"></div>
+        <div class="field"><label for="period_end">Closes</label><input class="input" type="date" id="period_end" name="period_end" value="{{ cat.period_end or '' }}"></div>
+      </div>
+      <div class="field"><label for="eligible_levels">Eligible levels</label><input class="input" id="eligible_levels" name="eligible_levels" value="{{ cat.eligible_levels }}" placeholder="e.g. 400,500"><div class="hint">Comma-separated. Leave blank for all levels.</div></div>
+      <div class="field"><label for="description">Description</label><textarea class="input" id="description" name="description" rows="2">{{ cat.description }}</textarea></div>
+      <div class="field"><label for="instructions">Instructions to students</label><textarea class="input" id="instructions" name="instructions" rows="4">{{ cat.instructions }}</textarea></div>
+      <label class="switch"><input type="checkbox" name="is_active" {{ 'checked' if cat.is_active }}> Accept applications</label>
+    </div>
+    <div class="card-foot"><button class="btn btn-primary btn-block">Save settings</button></div>
+  </form>
+</div>
+{% endblock %}

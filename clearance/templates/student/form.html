@@ -1,0 +1,61 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import field with context %}
+{% block title %}Application details{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{% include "student/_wizard.html" %}
+{% set f = form or {} %}
+{% set s = req.student %}
+<form method="post" novalidate>
+  {{ csrf_field() }}
+  <section class="card fieldset">
+    <span class="legend-title">1. Student Record Confirmation</span>
+    <p class="intro">These details are verified against the institution's registry. Contact the Academic Registry if anything is outdated.</p>
+    <div class="fields-3">
+      <div class="field"><label>Full legal name</label><input class="input" value="{{ s.user.full_name }}" readonly></div>
+      <div class="field"><label>Matriculation number</label><input class="input mono" value="{{ s.matric_no }}" readonly></div>
+      <div class="field"><label>Clearance category</label><input class="input" value="{{ req.category.name }} Clearance" readonly></div>
+      <div class="field"><label>Department</label><input class="input" value="{{ s.department.name }}" readonly></div>
+      <div class="field"><label>Programme</label><input class="input" value="{{ s.programme }}" readonly></div>
+      <div class="field"><label>Academic session</label><input class="input" value="{{ req.session_label }}" readonly></div>
+    </div>
+  </section>
+
+  <section class="card fieldset">
+    <span class="legend-title">2. Contact &amp; Clearance Details</span>
+    <p class="intro">{{ req.category.instructions or req.category.description }}</p>
+    <div class="fields">
+      <div class="fields-2">
+        {{ field('phone', 'Phone number', f.get('phone', req.phone), type='tel', errors=errors, required=true) }}
+        {{ field('destination', 'Receiving institution' if req.category.code == 'TRF' else 'Next destination (optional)', f.get('destination', req.destination), errors=errors, hint='e.g. NYSC, employer or university') }}
+      </div>
+      <div class="field">
+        <label for="forwarding_address">Forwarding address <span class="muted">*</span></label>
+        <textarea class="input {{ 'invalid' if errors.forwarding_address }}" id="forwarding_address" name="forwarding_address" rows="2" required>{{ f.get('forwarding_address', req.forwarding_address) }}</textarea>
+        {% if errors.forwarding_address %}<div class="error-text">{{ errors.forwarding_address }}</div>{% else %}<div class="hint">Where documents can be sent after you leave.</div>{% endif %}
+      </div>
+      <div class="field">
+        <label for="reason">Reason for clearance{% if req.category.code != 'GRD' %} <span class="muted">*</span>{% endif %}</label>
+        <textarea class="input {{ 'invalid' if errors.reason }}" id="reason" name="reason" rows="3" placeholder="{{ 'Optional notes for the offices' if req.category.code == 'GRD' else 'Briefly explain why you are requesting this clearance' }}">{{ f.get('reason', req.reason) }}</textarea>
+        {% if errors.reason %}<div class="error-text">{{ errors.reason }}</div>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card fieldset">
+    <span class="legend-title">Routing preview</span>
+    <p class="intro">Your application will go to these offices. Offices in the same stage review in parallel.</p>
+    <div class="grid grid-2" style="gap:10px">
+      {% for st in req.category.steps %}
+        <div class="row small" style="padding:10px 12px;border:1px solid var(--line);border-radius:9px"><span class="unit-icon" style="width:32px;height:32px">{{ icon(office_icon(st.office), 16) }}</span>
+          <span style="flex:1"><b>{{ st.office.name }}</b><br><span class="muted xs">Stage {{ st.stage }}{{ ' · optional' if not st.is_mandatory }}</span></span></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="wizard-foot">
+    <a class="btn btn-soft" href="{{ url_for('student.dashboard') }}">{{ icon('arrow-left', 15) }} Save &amp; Return to Dashboard</a>
+    <button class="btn btn-primary btn-lg" type="submit">Continue to Documents {{ icon('arrow-right', 16) }}</button>
+  </div>
+</form>
+{% endblock %}

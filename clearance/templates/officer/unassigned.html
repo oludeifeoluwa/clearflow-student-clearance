@@ -1,0 +1,6 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import empty with context %}
+{% block title %}Not assigned{% endblock %}
+{% block content %}
+<section class="card" style="max-width:560px;margin:40px auto">{{ empty('building', "You're not assigned to an office yet", 'Ask a system administrator to assign your account to a clearance office.') }}</section>
+{% endblock %}

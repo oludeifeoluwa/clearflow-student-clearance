@@ -1,0 +1,27 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import badge, empty with context %}
+{% block title %}My clearance{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Applications</div><h1>My clearance</h1><p>Every clearance application you've started, with its current status.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('student.dashboard') }}">{{ icon('plus', 16) }} New application</a></div>
+<section class="card">
+  {% if s.requests %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Reference</th><th>Type</th><th class="hide-sm">Submitted</th><th>Progress</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in s.requests %}
+      {% set href = url_for('student.application', ref=r.reference or r.id) if r.status != 'draft' else url_for('student.form', ref=r.reference or r.id) %}
+      <tr class="clickable" data-href="{{ href }}">
+        <td><a class="mono" href="{{ href }}">{{ r.reference or 'Draft #' ~ r.id }}</a></td>
+        <td>{{ r.category.name }}</td>
+        <td class="hide-sm t-sub">{{ r.submitted_at|dt }}</td>
+        <td style="min-width:120px"><div class="row" style="gap:8px"><div class="bar {{ 'ok' if r.status == 'completed' }}" style="flex:1"><span style="width:{{ r.progress }}%"></span></div><span class="xs muted">{{ r.progress }}%</span></div></td>
+        <td>{{ badge(r.status) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {% call empty('file', 'No applications yet', 'Start a clearance from your dashboard.') %}<a class="btn btn-primary" style="margin-top:14px" href="{{ url_for('student.dashboard') }}">Go to dashboard</a>{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

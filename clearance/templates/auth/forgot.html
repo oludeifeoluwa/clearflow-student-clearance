@@ -1,0 +1,12 @@
+{% extends "layout_auth.html" %}
+{% block title %}Reset password{% endblock %}
+{% block content %}
+<h1>Reset your password</h1>
+<p class="sub">Enter your matric number or email. We'll email a secure, single-use link that expires in one hour.</p>
+<form method="post" class="fields">
+  {{ csrf_field() }}
+  <div class="field"><label for="identifier">Matriculation number or email</label>
+    <div class="input-icon">{{ icon('id-card', 17) }}<input class="input mono" id="identifier" name="identifier" required autofocus></div></div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">{{ icon('mail', 17) }} Send reset link</button>
+</form>
+{% endblock %}

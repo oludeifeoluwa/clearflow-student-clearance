@@ -1,0 +1,25 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import badge, empty, pager with context %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Monitoring</div><h1>Applications</h1><p>Every submitted clearance application and where it stands.</p></div>
+  <a class="btn" href="{{ url_for('admin.export_csv', **args) }}">{{ icon('download', 16) }} Export CSV</a></div>
+{% include "admin/_filters.html" %}
+<section class="card">
+  {% if page.items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Student</th><th>Reference</th><th class="hide-sm">Category</th><th>Offices</th><th class="hide-sm">Submitted</th><th>Status</th></tr></thead>
+    <tbody>{% for r in page.items %}{% set s = r.student %}{% set c = r.counts() %}{% set total = r.decisions|length or 1 %}
+      <tr class="clickable" data-href="{{ url_for('admin.application', rid=r.id) }}">
+        <td><div class="t-title">{{ s.user.full_name }}</div><div class="t-sub"><span class="mono">{{ s.matric_no }}</span> · {{ s.department.code }}</div></td>
+        <td><a class="mono small" href="{{ url_for('admin.application', rid=r.id) }}">{{ r.reference or 'Draft #' ~ r.id }}</a></td>
+        <td class="hide-sm small">{{ r.category.name }}</td>
+        <td style="min-width:130px"><div class="bar-stack" title="{{ c.approved }} approved, {{ c.pending }} pending, {{ c.rejected }} rejected">{% for k in ('approved','pending','rejected','waiting') %}<span class="seg-{{ k }}" style="width:{{ 100 * c[k] / total }}%"></span>{% endfor %}</div>
+          <div class="xs muted" style="margin-top:4px">{{ c.approved }}/{{ r.decisions|length }} cleared</div></td>
+        <td class="hide-sm t-sub nowrap">{{ r.submitted_at|dt }}</td>
+        <td>{{ badge(r.status) }}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {{ pager(page, 'admin.applications') }}
+  {% else %}{{ empty('file', 'No applications match', 'Adjust the filters above.') }}{% endif %}
+</section>
+{% endblock %}

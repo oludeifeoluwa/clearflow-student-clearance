@@ -1,0 +1,15 @@
+<form class="filters card card-pad" method="get" style="margin-bottom:18px;padding:14px 16px">
+  <div class="field"><label class="xs" for="f-q">Search</label><input class="input" id="f-q" name="q" value="{{ args.get('q','') }}" placeholder="Name, matric, reference" style="width:200px"></div>
+  <div class="field"><label class="xs" for="f-status">Status</label><select class="input" id="f-status" name="status" style="width:150px"><option value="">All submitted</option>
+    {% for s in ('in_progress','action_required','completed','draft') %}<option value="{{ s }}" {{ 'selected' if args.get('status') == s }}>{{ s|status_label }}</option>{% endfor %}</select></div>
+  <div class="field"><label class="xs" for="f-cat">Category</label><select class="input" id="f-cat" name="category" style="width:140px"><option value="">All</option>
+    {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if args.get('category') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label class="xs" for="f-fac">Faculty</label><select class="input" id="f-fac" name="faculty" style="width:170px"><option value="">All</option>
+    {% for f in faculties %}<option value="{{ f.id }}" {{ 'selected' if args.get('faculty') == f.id|string }}>{{ f.name.replace('Faculty of ', '') }}</option>{% endfor %}</select></div>
+  <div class="field"><label class="xs" for="f-dept">Department</label><select class="input" id="f-dept" name="department" style="width:170px"><option value="">All</option>
+    {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if args.get('department') == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label class="xs" for="f-from">From</label><input class="input" type="date" id="f-from" name="from" value="{{ args.get('from','') }}"></div>
+  <div class="field"><label class="xs" for="f-to">To</label><input class="input" type="date" id="f-to" name="to" value="{{ args.get('to','') }}"></div>
+  <button class="btn btn-sm btn-primary" style="height:36px">Apply</button>
+  {% if args %}<a class="btn btn-sm btn-ghost" style="height:36px" href="{{ url_for(request.endpoint) }}">Reset</a>{% endif %}
+</form>

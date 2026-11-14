@@ -1,0 +1,63 @@
+{% extends "layout_public.html" %}
+{% block title %}Fast, transparent, paperless clearance{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="live-pill">{{ icon('clock', 14) }} {{ current_session }} clearance portal is live</span>
+  <h1>Fast, Transparent, and Paperless Student Clearance</h1>
+  <p class="lede">Say goodbye to physical queues across departments. Submit your documents online, track every office's sign-off in real time, and download your verified clearance certificate the moment you're cleared.</p>
+  <div class="actions">
+    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">{{ icon('graduation', 17) }} Access Clearance Portal</a>
+    <a class="btn btn-lg" href="{{ url_for('auth.register') }}">{{ icon('id-card', 17) }} Activate My Account</a>
+  </div>
+  <div class="card stats-strip">
+    <div><b>{{ offices|length }} Units</b><span>Synchronised clearance</span></div>
+    <div><b>{{ sla_hours }}h SLA</b><span>Target office turnaround</span></div>
+    <div><b>100% Paperless</b><span>Upload once, routed everywhere</span></div>
+    <div><b>QR Sealed</b><span>Tamper-proof certificates</span></div>
+  </div>
+</section>
+
+<section class="band" id="how"><div class="band-in">
+  <div class="band-head"><div class="eyebrow">Simple 3-step journey</div><h2>How clearance works for students</h2>
+    <p>Structured to guide you from registration to certificate download, with nothing to print and nowhere to queue.</p></div>
+  <div class="grid grid-3">
+    <div class="card step-card"><div class="n">1</div><h3>Activate &amp; confirm profile</h3><p>Register with your matriculation number. Your faculty, department and programme are pulled from the registry automatically.</p></div>
+    <div class="card step-card"><div class="n">2</div><h3>Upload required documents</h3><p>Attach receipts, result slips and library slips once. Each file is routed to the office that needs to check it.</p></div>
+    <div class="card step-card"><div class="n">3</div><h3>Instant certificate</h3><p>Follow approvals from your phone. When every mandatory office signs off, download a certificate sealed with a QR code.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="offices"><div class="band-in">
+  <div class="band-head"><div class="eyebrow">Mandatory clearance desks</div><h2>Connected clearance offices</h2>
+    <p>Every administrative unit reviews your file in one place, so there's no running between campus buildings.</p></div>
+  <div class="grid grid-3">
+    {% for o in offices %}
+    <div class="card office-card"><span class="unit-icon">{{ icon(office_icon(o), 19) }}</span>
+      <div><h3>{{ o.name }}</h3><p>{{ o.description|truncate(90) }}</p></div></div>
+    {% endfor %}
+  </div>
+</div></section>
+
+<section class="band" id="schedule"><div class="band-in">
+  <div class="band-head"><div class="eyebrow">Clearance schedule</div><h2>Open clearance windows</h2></div>
+  <div class="card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Clearance type</th><th class="hide-sm">Who can apply</th><th>Window</th><th>Status</th></tr></thead>
+    <tbody>{% for c in categories %}
+      <tr><td><div class="t-title">{{ c.name }}</div><div class="t-sub">{{ c.description|truncate(80) }}</div></td>
+        <td class="hide-sm small">{{ ('Levels ' ~ c.eligible_levels.replace(',', ', ')) if c.eligible_levels else 'All levels' }}</td>
+        <td class="stamp">{{ c.period_start|d }} – {{ c.period_end|d }}</td>
+        <td>{% if c.period_open %}<span class="badge b-approved">{{ icon('check-circle', 13) }}Open</span>{% else %}<span class="badge b-waiting">Closed</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div></div>
+</div></section>
+
+<section class="verify-band">
+  <div class="vb-ic">{{ icon('shield-check', 48) }}</div>
+  <h2>Public Certificate Verification</h2>
+  <p>Employers, scholarship boards and institutions can confirm any {{ product }} clearance certificate online. Scan its QR code, or enter the certificate number and verification code.</p>
+  <form class="verify-form" action="{{ url_for('public.verify') }}" method="get">
+    <input class="input mono" name="number" placeholder="Certificate no. (e.g. 2026-GRD-AB12CD) or seal hash" required aria-label="Certificate number or hash">
+    <input class="input mono code" name="code" placeholder="Code" aria-label="Verification code">
+    <button class="btn btn-accent" style="height:44px">Verify</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<main class="error-page">
+  <div>
+    <div class="code">{{ code }}</div>
+    <h1 style="margin-top:8px">{{ title }}</h1>
+    <p class="muted" style="margin:10px auto 24px;max-width:44ch">{{ message }}</p>
+    <div class="actions" style="justify-content:center">
+      <a class="btn btn-primary" href="{{ url_for('public.home') }}">{{ icon('home', 16) }} Go home</a>
+      <a class="btn" href="{{ request.referrer or url_for('public.home') }}">Go back</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

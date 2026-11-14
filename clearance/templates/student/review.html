@@ -1,0 +1,47 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import file_chip with context %}
+{% block title %}Review and sign{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{% include "student/_wizard.html" %}
+{% set s = req.student %}{% set key = req.reference or req.id %}
+<form method="post">
+  {{ csrf_field() }}
+  <section class="card fieldset">
+    <span class="legend-title">1. Application Summary</span>
+    <div class="row-between" style="margin-bottom:14px"><p class="intro" style="margin:0">Check everything below before you sign.</p><a class="btn btn-sm btn-ghost" href="{{ url_for('student.form', ref=key) }}">{{ icon('edit', 14) }} Edit details</a></div>
+    <dl class="dl">
+      <dt>Clearance type</dt><dd>{{ req.category.name }} · {{ req.session_label }}</dd>
+      <dt>Student</dt><dd>{{ s.user.full_name }} · <span class="mono">{{ s.matric_no }}</span></dd>
+      <dt>Department</dt><dd>{{ s.department.name }}, {{ s.faculty.name }}</dd>
+      <dt>Programme / level</dt><dd>{{ s.programme }} · {{ s.level }} level</dd>
+      <dt>Phone</dt><dd>{{ req.phone or '—' }}</dd>
+      <dt>Forwarding address</dt><dd>{{ req.forwarding_address or '—' }}</dd>
+      {% if req.destination %}<dt>Destination</dt><dd>{{ req.destination }}</dd>{% endif %}
+      {% if req.reason %}<dt>Reason</dt><dd style="white-space:pre-line">{{ req.reason }}</dd>{% endif %}
+      <dt>Routed to</dt><dd>{{ req.category.steps|length }} offices across {{ req.category.steps|map(attribute='stage')|unique|list|length }} stages</dd>
+    </dl>
+  </section>
+
+  <section class="card fieldset">
+    <span class="legend-title">2. Supporting Documents</span>
+    <div class="row-between" style="margin-bottom:10px"><p class="intro" style="margin:0">{{ req.documents|length }} file{{ 's' if req.documents|length != 1 }} attached.</p><a class="btn btn-sm btn-ghost" href="{{ url_for('student.documents', ref=key) }}">{{ icon('edit', 14) }} Change files</a></div>
+    {% for d in req.documents %}<div class="row-between" style="padding:6px 0;border-top:1px solid var(--line)"><span class="small">{{ d.doc_type }}</span>{{ file_chip(d) }}</div>{% else %}<p class="muted small">No documents uploaded.</p>{% endfor %}
+    {% if missing %}<div class="alert alert-warning" style="margin-top:14px">{{ icon('alert') }}<div><strong>Still missing:</strong> {{ missing|map(attribute='name')|join(', ') }}</div></div>{% endif %}
+  </section>
+
+  <section class="card fieldset">
+    <span class="legend-title">3. Formal Declaration</span>
+    <div class="declaration">I hereby solemnly affirm that all academic records, payment slips and clearances submitted above are authentic copies of the original documents. I understand that submitting forged credentials carries immediate disciplinary action and revocation of any certificate issued.</div>
+    <label class="check" style="color:var(--ink);font-weight:600"><input type="checkbox" name="declaration" required> I confirm that I have returned all university property and that the submitted information is complete and accurate.</label>
+  </section>
+
+  <div class="wizard-foot">
+    <a class="btn btn-soft" href="{{ url_for('student.dashboard') }}">{{ icon('arrow-left', 15) }} Save &amp; Return to Dashboard</a>
+    <div class="actions">
+      <a class="btn" href="{{ url_for('student.documents', ref=key) }}">Back to Documents</a>
+      <button class="btn btn-primary btn-lg" {{ 'disabled' if missing }}>{{ icon('send', 16) }} Submit Application to Offices</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

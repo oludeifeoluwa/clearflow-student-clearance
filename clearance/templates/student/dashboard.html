@@ -1,0 +1,107 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import badge, empty with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% set has_app = latest and latest.status != 'draft' %}
+<section class="card welcome">
+  <div style="min-width:0">
+    <div class="row wrap" style="gap:8px">
+      {% if latest %}<span class="chip">{{ icon('graduation', 14) }} {{ latest.category.name }} Clearance</span>
+        <span class="chip ref">App Ref: {{ latest.reference or 'Draft' }}</span>
+      {% else %}<span class="chip">{{ icon('graduation', 14) }} {{ current_session }} session</span>{% endif %}
+    </div>
+    <h1>Welcome back, {{ g.user.first_name }}</h1>
+    <div class="facts">
+      <div><div class="k">Faculty</div><div class="v">{{ s.faculty.name }}</div></div>
+      <div><div class="k">Department</div><div class="v">{{ s.department.name }}</div></div>
+      <div><div class="k">Programme</div><div class="v">{{ s.programme }}</div></div>
+      <div><div class="k">Matriculation No</div><div class="v mono">{{ s.matric_no }}</div></div>
+    </div>
+  </div>
+  {% if has_app %}
+    {% set mand = latest.mandatory_decisions %}{% set done = mand|selectattr('status','equalto','approved')|list|length %}
+    {% set open_items = latest.decisions|rejectattr('status','equalto','approved')|list|length %}
+    <div class="progress-box">
+      <div class="pb-top"><span class="pb-label">Overall clearance</span><span class="pb-pct">{{ latest.progress }}%</span></div>
+      <div class="bar lg"><span style="width:{{ latest.progress }}%"></span></div>
+      <p class="small" style="margin-top:12px"><b>{{ done }} of {{ mand|length }}</b> <span class="muted">mandatory offices have signed off.</span></p>
+      <div class="pb-foot"><span>{{ open_items }} item{{ 's' if open_items != 1 }} pending</span><a class="link" href="{{ url_for('student.application', ref=latest.reference) }}">View items {{ icon('arrow-right', 13) }}</a></div>
+    </div>
+  {% endif %}
+</section>
+
+{# ------------------------------------------------ next step #}
+{% if latest and latest.status == 'completed' %}
+  <div class="next-step ok">{{ icon('award', 22) }}<div><h3>You're fully cleared</h3>
+    <p>Every mandatory office has signed off. Your certificate {{ latest.certificate.number }} is sealed and ready to download.</p></div>
+    <a class="btn btn-primary" href="{{ url_for('student.certificate', ref=latest.reference) }}">View certificate</a></div>
+{% elif latest and latest.status == 'action_required' %}
+  {% set rej = latest.decisions|selectattr('status','equalto','rejected')|list %}
+  <div class="next-step danger">{{ icon('alert', 22) }}<div>
+    <h3>Next step: {{ rej|map(attribute='office.name')|join(' & ') }} {{ 'needs' if rej|length == 1 else 'need' }} your attention</h3>
+    <p>{% for d in rej %}{{ d.office.name }}: “{{ d.comment|truncate(160) }}”{% if not loop.last %}<br>{% endif %}{% endfor %}<br>Fix the issue, then resubmit from your clearance record.</p></div>
+    <a class="btn btn-bad solid" href="{{ url_for('student.application', ref=latest.reference) }}">Resolve now</a></div>
+{% elif latest and latest.status == 'in_progress' %}
+  {% set pend = latest.decisions|selectattr('status','equalto','pending')|list %}
+  <div class="next-step">{{ icon('info', 22) }}<div>
+    <h3>Next step: {{ pend|map(attribute='office.name')|join(', ') if pend else 'Offices' }} verification in progress</h3>
+    <p>Your application {{ latest.reference }} was submitted on {{ latest.submitted_at|d }}. {% if latest.decisions|selectattr('status','equalto','waiting')|list %}Later-stage offices open automatically once these sign off. {% endif %}Once every mandatory office approves, your certificate is generated instantly with a QR verification seal.</p></div>
+    <a class="btn btn-amber" href="{{ url_for('student.documents', ref=latest.reference) }}">Manage Uploads</a></div>
+{% elif latest and latest.status == 'draft' %}
+  <div class="next-step">{{ icon('clipboard', 22) }}<div><h3>Next step: finish your {{ latest.category.name|lower }} application</h3>
+    <p>{% if missing %}{{ missing|length }} required document{{ 's' if missing|length > 1 }} still missing: {{ missing|map(attribute='name')|join(', ') }}.{% else %}All documents are uploaded. Review and sign the declaration to submit.{% endif %}</p></div>
+    <a class="btn btn-amber" href="{{ url_for('student.form', ref=latest.reference or latest.id) }}">Continue application</a></div>
+{% endif %}
+
+{# ------------------------------------------------ matrix #}
+{% if has_app %}
+<div class="section-title">
+  <div><h2>Clearance Units &amp; Approval Matrix</h2><p>Mandatory clearance departments required before final academic board release.</p></div>
+  <div class="actions"><button class="btn" data-print>{{ icon('printer', 15) }} Print Slip</button>
+    {% if latest.status == 'completed' %}<a class="btn btn-primary" href="{{ url_for('student.certificate', ref=latest.reference) }}">{{ icon('award', 15) }} View Certificate</a>
+    {% else %}<a class="btn btn-primary" href="{{ url_for('student.application', ref=latest.reference) }}">{{ icon('eye', 15) }} Track Application</a>{% endif %}</div>
+</div>
+<section class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Office / Unit</th><th>Clearance Status</th><th class="hide-sm">Authorized Officer</th><th class="hide-sm">Date &amp; Timestamp</th><th>Verification Remarks</th></tr></thead>
+  <tbody>{% for d in latest.decisions %}{% set st = d.display_status %}
+    <tr class="{{ 'row-warn' if st in ('pending','reupload') else ('row-bad' if st == 'rejected') }}">
+      <td><div class="unit"><span class="unit-icon">{{ icon(office_icon(d.office), 18) }}</span>
+        <div><div class="t-title">{{ d.office.name }}</div><div class="t-sub">Stage {{ d.stage }}{% if not d.is_mandatory %} · optional{% endif %}</div></div></div></td>
+      <td>{{ badge(st, 'Under Review' if st == 'pending' else ('Queued' if st == 'waiting' else None)) }}</td>
+      <td class="hide-sm">{% if d.officer %}{{ d.officer.full_name }}{% else %}<span class="muted">{{ 'Awaiting officer' if d.status == 'pending' else '—' }}</span>{% endif %}</td>
+      <td class="hide-sm stamp">{% if d.decided_at %}{{ d.decided_at|dt('%d %b %Y, %I:%M %p') }}{% elif d.activated_at %}Received {{ d.activated_at|dt('%d %b %Y') }}{% else %}—{% endif %}</td>
+      <td><div class="remark {{ 'warn' if st in ('pending','reupload') else ('bad' if st == 'rejected') }}">
+        {% if d.comment %}{{ d.comment|truncate(120) }}{% elif st == 'pending' %}Under review. Target turnaround {{ sla_hours }}h.{% elif st == 'waiting' %}Opens after earlier stages sign off.{% elif st == 'approved' %}Cleared with no outstanding items.{% endif %}</div></td>
+    </tr>{% endfor %}
+  </tbody></table></div></section>
+{% endif %}
+
+{# ------------------------------------------------ start #}
+{% if not latest or latest.status in ('completed','cancelled') %}
+<div class="section-title"><div><h2>Start a clearance</h2><p>Choose the type that matches your situation.</p></div></div>
+<section class="card">
+  {% for c, ok, why in available %}
+    <div class="cat-option">
+      <div><div class="row wrap" style="gap:8px"><span class="unit-icon" style="width:34px;height:34px">{{ icon('graduation' if c.code == 'GRD' else 'file', 16) }}</span><h3>{{ c.name }}</h3>
+        {% if c.period_end %}<span class="tag">Closes {{ c.period_end|d }}</span>{% endif %}</div>
+        <p class="small muted" style="margin-top:6px">{{ c.description }}</p>
+        {% if not ok %}<p class="xs" style="margin-top:6px;color:var(--warn)">{{ why }}</p>{% endif %}</div>
+      <form method="post" action="{{ url_for('student.start', code=c.code) }}">{{ csrf_field() }}
+        <button class="btn {{ 'btn-primary' if ok }}" {{ 'disabled' if not ok }}>Start {{ icon('arrow-right', 14) }}</button></form>
+    </div>
+  {% else %}{{ empty('calendar', 'No clearance types are open', 'Check back during the published clearance period.') }}{% endfor %}
+</section>
+{% endif %}
+
+{% if announcements %}
+<div class="section-title"><div><h2>Announcements</h2></div><a class="link" href="{{ url_for('account.notifications') }}">All notifications {{ icon('arrow-right', 13) }}</a></div>
+<section class="card">{% for a in announcements %}<div class="announce"><div class="row-between"><h3>{{ a.title }}</h3><span class="stamp muted">{{ a.created_at|d }}</span></div><p>{{ a.body }}</p></div>{% endfor %}</section>
+{% endif %}
+
+<div class="help-cards">
+  <div class="card help-card"><span class="hc-ic">{{ icon('help', 19) }}</span><div><h3>Need assistance?</h3><p>Delays at an office? Contact the clearance desk helpline.</p><a class="small" style="font-weight:600;color:var(--ink)" href="mailto:{{ support_email }}">{{ support_email }}</a></div></div>
+  <div class="card help-card"><span class="hc-ic">{{ icon('shield-check', 19) }}</span><div><h3>Verification policy</h3><p>Certificates carry an HMAC-SHA256 seal that employers and postgraduate boards can verify online.</p><a class="link" href="{{ url_for('public.verify') }}">Verify a certificate {{ icon('arrow-right', 13) }}</a></div></div>
+  <div class="card help-card"><span class="hc-ic">{{ icon('file-plus', 19) }}</span><div><h3>Application files</h3><p>Need to update receipts or result slips? Re-upload through the application wizard.</p>
+    {% if latest %}<a class="link" href="{{ url_for('student.documents', ref=latest.reference or latest.id) }}">Open application files {{ icon('arrow-right', 13) }}</a>{% else %}<span class="small muted">Start an application first.</span>{% endif %}</div></div>
+</div>
+{% endblock %}

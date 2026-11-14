@@ -1,0 +1,8 @@
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+qrcode==8.2
+pytest==9.2.0
+# Production database drivers (install the one you use):
+# psycopg[binary]   # PostgreSQL  -> DATABASE_URL=postgresql+psycopg://...
+# PyMySQL           # MySQL       -> DATABASE_URL=mysql+pymysql://...
+# gunicorn / waitress for serving behind HTTPS

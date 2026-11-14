@@ -1,0 +1,53 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import badge, office_list with context %}
+{% block title %}{{ req.reference }}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{{ url_for('student.dashboard') }}">{{ icon('arrow-left', 14) }} Back to Dashboard</a> / <b class="mono">{{ req.reference }}</b></div>
+<div class="page-head">
+  <div><div class="row wrap" style="gap:8px;margin-bottom:12px"><span class="chip">{{ icon('graduation', 14) }} {{ req.category.name }} Clearance</span>{{ badge(req.status) }}</div>
+    <h1>Clearance tracking</h1>
+    <p>Submitted <span class="mono">{{ req.submitted_at|dt }}</span>{% if req.completed_at %} · cleared <span class="mono">{{ req.completed_at|dt }}</span>{% endif %}</p></div>
+  <div class="actions">
+    {% if req.status in ('in_progress','action_required') %}<a class="btn" href="{{ url_for('student.documents', ref=req.reference) }}">{{ icon('upload', 15) }} Manage Uploads</a>{% endif %}
+    {% if req.status == 'completed' %}<a class="btn btn-primary" href="{{ url_for('student.certificate', ref=req.reference) }}">{{ icon('award', 15) }} View Certificate</a>{% endif %}
+  </div>
+</div>
+
+<div class="split">
+  <section class="card">
+    <div class="card-head"><div><h2>Office decisions</h2><div class="sub">Fix any rejection here and resubmit it to that office.</div></div></div>
+    {% call(d) office_list(stages, show_officer=true) %}
+      {% if d.status == 'rejected' %}
+      <form method="post" action="{{ url_for('student.resubmit_decision', ref=req.reference, decision_id=d.id) }}" class="stack-sm" style="margin-top:12px">
+        {{ csrf_field() }}
+        <label for="resp-{{ d.id }}" class="small">What did you fix?</label>
+        <textarea class="input" id="resp-{{ d.id }}" name="response" rows="2" required minlength="5" placeholder="e.g. Uploaded the 2023/2024 receipt that was missing."></textarea>
+        <div class="row wrap"><button class="btn btn-primary btn-sm">{{ icon('refresh', 14) }} Resubmit to {{ d.office.name }}</button>
+          <a class="link" href="{{ url_for('student.documents', ref=req.reference) }}">Upload documents first {{ icon('arrow-right', 13) }}</a></div>
+      </form>
+      {% endif %}
+    {% endcall %}
+  </section>
+
+  <aside class="stack">
+    {% set c = req.counts() %}{% set total = req.decisions|length or 1 %}
+    <div class="progress-box" style="background:var(--surface)">
+      <div class="pb-top"><span class="pb-label">Overall clearance</span><span class="pb-pct">{{ req.progress }}%</span></div>
+      <div class="bar-stack">{% for k in ('approved','pending','rejected','waiting') %}<span class="seg-{{ k }}" style="width:{{ 100 * c[k] / total }}%"></span>{% endfor %}</div>
+      <div class="legend" style="margin-top:12px">{% for k in ('approved','pending','rejected','waiting') %}<span><i class="seg-{{ k }}"></i>{{ k|status_label }} {{ c[k] }}</span>{% endfor %}</div>
+      <div class="pb-foot"><span>{{ req.mandatory_decisions|selectattr('status','equalto','approved')|list|length }} of {{ req.mandatory_decisions|length }} mandatory offices</span><span>SLA {{ sla_hours }}h</span></div>
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>Application</h2></div>
+      <div class="card-body"><dl class="dl" style="grid-template-columns:100px 1fr">
+        <dt>Reference</dt><dd class="mono">{{ req.reference }}</dd>
+        <dt>Session</dt><dd>{{ req.session_label }}</dd>
+        <dt>Phone</dt><dd>{{ req.phone }}</dd>
+        <dt>Address</dt><dd>{{ req.forwarding_address }}</dd>
+        {% if req.destination %}<dt>Destination</dt><dd>{{ req.destination }}</dd>{% endif %}
+        <dt>Files</dt><dd>{{ req.documents|length }} documents</dd>
+      </dl></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

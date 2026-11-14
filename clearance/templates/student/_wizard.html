@@ -1,0 +1,19 @@
+{% set key = req.reference or req.id %}
+<div class="crumb"><a href="{{ url_for('student.dashboard') }}">{{ icon('arrow-left', 14) }} Back to Dashboard</a> / <b>{{ req.category.name }} Clearance Filing</b></div>
+<div class="page-head" style="margin-bottom:20px">
+  <div><h1>Clearance Application &amp; Verification Form</h1>
+    <p>Confirm your academic details and upload supporting documents. Each office receives your files automatically when you submit.</p></div>
+  <div class="row" style="gap:8px">
+    <span class="chip ref">Ref: {{ req.reference or 'Draft #' ~ req.id }}</span>
+    <form method="post" action="{{ url_for('student.cancel', ref=key) }}" data-confirm="Discard this draft and its uploaded documents?">{{ csrf_field() }}
+      <button class="btn btn-ghost btn-sm" title="Discard draft">{{ icon('trash', 15) }}</button></form>
+  </div>
+</div>
+<nav class="card stepper" aria-label="Application steps">
+  {% for n, label, ep in [(1,'Institutional Profile','student.profile'),(2,'Clearance Details','student.form'),(3,'Document Uploads','student.documents'),(4,'Review & Sign','student.review')] %}
+    {% set state = 'current' if n == step else ('done' if n < step else 'todo') %}
+    <a href="{{ url_for(ep) if n == 1 else url_for(ep, ref=key) }}" class="st {{ state }}" {% if n == step %}aria-current="step"{% endif %}>
+      <span class="n">{{ icon('check', 15) if state == 'done' else n }}</span>
+      <span><small>Step {{ n }}{{ ' (Active)' if state == 'current' }}</small><b>{{ label }}</b></span></a>
+  {% endfor %}
+</nav>

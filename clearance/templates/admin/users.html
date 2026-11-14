@@ -1,0 +1,33 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import empty, pager with context %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Accounts</div><h1>Users</h1><p>Create, edit and deactivate student, officer and administrator accounts.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('admin.user_new', role=role or 'officer') }}">{{ icon('plus', 16) }} New user</a></div>
+<nav class="tabs">
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if not role }}">All <span class="n">{{ counts.values()|sum }}</span></a>
+  {% for r in ('student','officer','admin') %}<a href="{{ url_for('admin.users', role=r) }}" class="{{ 'active' if role == r }}">{{ r|title }}s <span class="n">{{ counts.get(r, 0) }}</span></a>{% endfor %}
+</nav>
+<form class="filters" method="get" style="margin-bottom:16px">
+  <input type="hidden" name="role" value="{{ role }}">
+  <div class="input-icon" style="width:280px;max-width:100%">{{ icon('search', 16) }}<input class="input" style="height:36px" name="q" value="{{ q }}" placeholder="Name, email or matric no." aria-label="Search users"></div>
+  <select class="input" name="state" style="width:150px" aria-label="Status"><option value="">Any status</option><option value="active" {{ 'selected' if state == 'active' }}>Active</option><option value="inactive" {{ 'selected' if state == 'inactive' }}>Deactivated</option></select>
+  <button class="btn btn-sm">Filter</button>
+</form>
+<section class="card">
+  {% if page.items %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>User</th><th>Role</th><th class="hide-sm">Assignment</th><th class="hide-sm">Last sign-in</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for u in page.items %}
+      <tr class="clickable" data-href="{{ url_for('admin.user_edit', uid=u.id) }}">
+        <td><div class="person"><span class="avatar">{{ u.initials }}</span><div><a class="t-title" style="color:inherit" href="{{ url_for('admin.user_edit', uid=u.id) }}">{{ u.full_name }}</a><div class="t-sub">{{ u.email }}</div></div></div></td>
+        <td><span class="tag">{{ u.role|title }}</span></td>
+        <td class="hide-sm small">{% if u.student %}<span class="mono">{{ u.student.matric_no }}</span> · {{ u.student.department.code }}{% elif u.office %}{{ u.office.name }}{% if u.scope_department %} · {{ u.scope_department.code }}{% elif u.scope_faculty %} · {{ u.scope_faculty.code }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="hide-sm t-sub">{{ u.last_login_at|ago if u.last_login_at else 'Never' }}</td>
+        <td>{% if not u.is_active %}<span class="badge b-rejected">Deactivated</span>{% elif u.locked_until and u.locked_until > now %}<span class="badge b-pending">Locked</span>{% else %}<span class="badge b-approved">Active</span>{% endif %}</td>
+        <td style="text-align:right">{% if u.id != g.user.id %}<form method="post" action="{{ url_for('admin.user_toggle', uid=u.id) }}" data-confirm="{{ 'Deactivate' if u.is_active else 'Reactivate' }} {{ u.full_name }}?">{{ csrf_field() }}<button class="btn btn-sm {{ 'btn-bad' if u.is_active }}">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button></form>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table></div>
+  {{ pager(page, 'admin.users') }}
+  {% else %}{{ empty('users', 'No users match', 'Try a different search or filter.') }}{% endif %}
+</section>
+{% endblock %}

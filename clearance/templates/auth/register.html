@@ -1,0 +1,30 @@
+{% extends "layout_auth.html" %}
+{% from "macros.html" import field with context %}
+{% block title %}Activate account{% endblock %}
+{% block card_class %}wide{% endblock %}
+{% block content %}
+<h1>Activate Student Account</h1>
+<p class="sub">We match your matric number and email against the student registry. Use the email the school has on file.</p>
+<form method="post" class="fields" novalidate>
+  {{ csrf_field() }}
+  <div class="fields-2">
+    {{ field('matric_no', 'Matriculation number', form.get('matric_no'), errors=errors, hint='Format DEPT/YEAR/NUMBER', required=true, attrs='autocomplete="off" placeholder="CSC/2021/027" style="font-family:var(--font-mono)"') }}
+    {{ field('full_name', 'Full name', form.get('full_name'), errors=errors, required=true, attrs='autocomplete="name"') }}
+  </div>
+  {{ field('email', 'Institutional email', form.get('email'), type='email', errors=errors, required=true, attrs='autocomplete="email" placeholder="you@student.crestfield.edu"') }}
+  {{ field('phone', 'Phone number', form.get('phone'), type='tel', errors=errors, attrs='autocomplete="tel"') }}
+  {% if errors.get('department_id') %}
+  <div class="field"><label for="department_id">Department</label>
+    <select class="input invalid" id="department_id" name="department_id"><option value="">Choose…</option>
+      {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+    <div class="error-text">{{ errors.department_id }}</div></div>
+  {% endif %}
+  <div class="fields-2">
+    {{ field('password', 'Password', '', type='password', errors=errors, hint='8+ characters, a letter and a number', required=true, attrs='autocomplete="new-password"') }}
+    {{ field('confirm', 'Confirm password', '', type='password', errors=errors, required=true, attrs='autocomplete="new-password"') }}
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">{{ icon('shield-check', 17) }} Verify &amp; activate account</button>
+</form>
+<div class="divider"></div>
+<div class="alt">Staff accounts are issued by the Academic Registry.</div>
+{% endblock %}

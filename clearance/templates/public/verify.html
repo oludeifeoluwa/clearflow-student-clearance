@@ -1,0 +1,46 @@
+{% extends "layout_public.html" %}
+{% block title %}Verify a certificate{% endblock %}
+{% block content %}
+<section class="band" style="border:0"><div class="band-in" style="max-width:720px">
+  <div class="band-head"><div class="eyebrow">Certificate verification</div><h2>Is this clearance certificate genuine?</h2>
+    <p>Scan the certificate's QR code, paste its SHA-256 seal, or type the certificate number and verification code.</p></div>
+
+  {% if result %}
+  <div class="card card-pad" style="margin-bottom:18px">
+    <div class="verify-result">
+      <div class="verify-badge {{ result }}">{{ icon('shield-check' if result == 'valid' else 'x-circle', 28) }}</div>
+      <div style="flex:1;min-width:0">
+        {% if result == 'valid' %}
+          <div class="row wrap" style="gap:10px"><h2>Valid certificate</h2><span class="badge b-approved">{{ icon('check-circle', 13) }}Seal verified</span></div>
+          <p class="muted small" style="margin:4px 0 18px">Issued by {{ institution }} and not revoked.</p>
+          {% set s = cert.request.student %}
+          <dl class="dl">
+            <dt>Student</dt><dd>{{ s.user.full_name }}</dd>
+            <dt>Matric number</dt><dd class="mono">{{ s.matric_no[:4] }}••••{{ s.matric_no[-3:] }}</dd>
+            <dt>Programme</dt><dd>{{ s.programme }}</dd>
+            <dt>Clearance</dt><dd>{{ cert.request.category.name }} · {{ cert.request.session_label }}</dd>
+            <dt>Certificate no.</dt><dd class="mono">{{ cert.number }}</dd>
+            <dt>Issued</dt><dd>{{ cert.issued_at|d }}</dd>
+            <dt>SHA-256 seal</dt><dd class="mono xs">{{ cert.digest }}</dd>
+          </dl>
+        {% elif result == 'revoked' %}
+          <h2>Certificate revoked</h2>
+          <p class="muted" style="margin-top:4px">Certificate <span class="mono">{{ cert.number }}</span> was issued but has been revoked by the Academic Registry{% if cert.revoked_reason %}: {{ cert.revoked_reason }}{% endif %}.</p>
+        {% else %}
+          <h2>No matching certificate</h2>
+          <p class="muted" style="margin-top:4px">Nothing matches what you entered. Check the values carefully. A certificate number also needs its 8-character verification code. If it still fails, the document may not be genuine.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <form class="card card-pad fields" method="get">
+    <div class="fields-2">
+      <div class="field"><label for="number">Certificate number or seal hash</label><input class="input mono" id="number" name="number" value="{{ number }}" required placeholder="2026-GRD-AB12CD"></div>
+      <div class="field"><label for="code">Verification code</label><input class="input mono" id="code" name="code" value="{{ code }}" placeholder="Not needed for a hash"></div>
+    </div>
+    <div><button class="btn btn-primary" type="submit">{{ icon('search', 16) }} Verify certificate</button></div>
+  </form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "layout_auth.html" %}
+{% block title %}Choose a new password{% endblock %}
+{% block content %}
+<h1>Choose a new password</h1>
+<p class="sub">Use at least 8 characters, with a letter and a number.</p>
+{% if error %}<div class="alert alert-danger" style="margin-bottom:16px">{{ icon('x-circle') }}<div>{{ error }}</div></div>{% endif %}
+<form method="post" class="fields">
+  {{ csrf_field() }}
+  <div class="field"><label for="password">New password</label>
+    <div class="input-icon has-reveal">{{ icon('lock', 17) }}<input class="input" id="password" name="password" type="password" autocomplete="new-password" required autofocus>
+      <button type="button" class="reveal" data-reveal="password" aria-label="Show password">{{ icon('eye', 17) }}</button></div></div>
+  <div class="field"><label for="confirm">Confirm new password</label><input class="input" id="confirm" name="confirm" type="password" autocomplete="new-password" required></div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Update password</button>
+</form>
+{% endblock %}

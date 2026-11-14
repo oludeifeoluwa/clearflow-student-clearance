@@ -1,0 +1,28 @@
+{% extends "layout_app.html" %}
+{% block title %}Supporting documents{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{% if req.status == 'draft' %}{% include "student/_wizard.html" %}{% else %}
+<div class="crumb"><a href="{{ url_for('student.application', ref=req.reference) }}">{{ icon('arrow-left', 14) }} Back to tracking</a> / <b class="mono">{{ req.reference }}</b></div>
+<div class="page-head"><div><h1>Application files</h1><p>Upload corrected or additional documents, then resubmit to the office that asked for them.</p></div></div>
+{% endif %}
+{% set req_total = req.category.requirements|selectattr('is_required')|list|length %}
+<section class="card fieldset">
+  <span class="legend-title">{{ '3. ' if req.status == 'draft' }}Required Supporting Documents</span>
+  <div class="row-between wrap" style="margin-bottom:16px"><p class="intro" style="margin:0">Accepted: PDF, JPEG, PNG · max {{ config.MAX_UPLOAD_MB }} MB each. Make sure stamps and signatures are clearly legible.</p>
+    <span class="badge {{ 'b-approved' if not missing else 'b-pending' }}">{{ req_total - missing|length }} / {{ req_total }} required</span></div>
+  {% set can_edit = req.status in ('draft', 'action_required', 'in_progress') %}
+  {% set back = '' %}
+  {% include "student/_uploads.html" %}
+</section>
+<div class="card card-pad tint" style="margin-top:22px;display:flex;gap:14px">
+  <span style="color:var(--brand)">{{ icon('lock', 20) }}</span>
+  <p class="small" style="color:var(--ink-2)">Files are stored privately and checked for type, size and integrity. Only you, the offices reviewing your application and administrators can open them.</p>
+</div>
+{% if req.status == 'draft' %}
+<div class="wizard-foot">
+  <a class="btn btn-soft" href="{{ url_for('student.form', ref=req.reference or req.id) }}">{{ icon('arrow-left', 15) }} Back to Details</a>
+  <a class="btn btn-primary btn-lg" href="{{ url_for('student.review', ref=req.reference or req.id) }}">Review &amp; Sign {{ icon('arrow-right', 16) }}</a>
+</div>
+{% endif %}
+{% endblock %}

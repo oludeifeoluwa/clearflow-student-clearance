@@ -1,0 +1,52 @@
+{# Requirement-by-requirement upload list. Needs: req, can_edit, back #}
+{% from "macros.html" import file_chip with context %}
+{% set key = req.reference or req.id %}
+{% set can_delete = can_edit and req.status in ('draft','action_required') %}
+<div class="req-list">
+  {% for r in req.category.requirements %}
+    {% set docs = req.documents|selectattr('requirement_id', 'equalto', r.id)|list %}
+    <div class="req {{ 'missing' if not docs }}">
+      <span class="doc-ic">{{ icon('file' if docs else 'file-plus', 19) }}</span>
+      <div style="min-width:0">
+        <div class="req-title">{{ r.name }}
+          {% if docs %}<span class="badge b-approved plain">Uploaded</span>{% elif r.is_required %}<span class="badge b-pending plain">Required</span>{% else %}<span class="tag">Optional</span>{% endif %}</div>
+        {% if docs %}{% set d0 = docs[-1] %}
+          <div class="req-desc">File: <b>{{ d0.original_name }}</b> ({{ d0.size_label }}) · Uploaded {{ d0.uploaded_at|d }}{% if docs|length > 1 %} · +{{ docs|length - 1 }} more{% endif %}</div>
+          <div class="verified-line">{{ icon('check-circle', 13) }} Type &amp; integrity checked · SHA-256 {{ d0.sha256[:10] }}…</div>
+          {% if docs|length > 1 or can_delete %}<div>{% for d in docs %}{{ file_chip(d, can_delete, back) }}{% endfor %}</div>{% endif %}
+        {% else %}
+          <div class="req-desc">{{ r.description }}{% if r.office %}{{ ' · ' if r.description }}Checked by {{ r.office.name }}{% endif %}</div>
+        {% endif %}
+      </div>
+      {% if can_edit %}
+      <div class="req-actions">
+        <form method="post" enctype="multipart/form-data" action="{{ url_for('student.documents', ref=key) }}">
+          {{ csrf_field() }}<input type="hidden" name="requirement_id" value="{{ r.id }}"><input type="hidden" name="back" value="{{ back }}">
+          <label class="btn btn-sm {{ 'btn-primary' if not docs }} upload-btn">{{ icon('upload', 14) }}<span class="lbl">{{ 'Add / Replace' if docs else 'Upload' }}</span>
+            <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" data-autosubmit data-max="{{ config.MAX_UPLOAD_MB }}" aria-label="Upload {{ r.name }}"></label>
+          <noscript><button class="btn btn-sm">Send</button></noscript>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% set extra = req.documents|selectattr('requirement_id', 'none')|list %}
+  {% if extra %}
+  <div class="req"><span class="doc-ic">{{ icon('folder', 19) }}</span>
+    <div><div class="req-title">Other supporting documents</div><div>{% for d in extra %}{{ file_chip(d, can_delete, back) }}{% endfor %}</div></div><div></div></div>
+  {% endif %}
+  {% if can_edit %}
+  <form class="dropzone" method="post" enctype="multipart/form-data" action="{{ url_for('student.documents', ref=key) }}">
+    {{ csrf_field() }}<input type="hidden" name="back" value="{{ back }}">
+    <div class="dz-ic">{{ icon('cloud-upload', 22) }}</div>
+    <h3>Upload another supporting document</h3>
+    <p>Something an office asked for that isn't listed above? Name it, then drag it here or browse.</p>
+    <div class="row wrap" style="justify-content:center">
+      <input class="input input-sm" name="doc_type" placeholder="Document name, e.g. Lab handover form" style="width:260px" aria-label="Document name">
+      <label class="btn btn-primary upload-btn">{{ icon('folder', 15) }}<span class="lbl">Select Document</span>
+        <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" data-autosubmit data-max="{{ config.MAX_UPLOAD_MB }}" aria-label="Upload other document"></label>
+    </div>
+    <p class="xs" style="margin:12px 0 0">Supported formats: PDF, JPG, PNG up to {{ config.MAX_UPLOAD_MB }} MB</p>
+  </form>
+  {% endif %}
+</div>

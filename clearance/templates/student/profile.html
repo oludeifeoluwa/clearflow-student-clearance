@@ -1,0 +1,37 @@
+{% extends "layout_app.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Account</div><h1>Your profile</h1><p>Academic details come from the student registry. Contact the Academic Registry if any of them are wrong.</p></div></div>
+<div class="split">
+  <form method="post" class="card">
+    {{ csrf_field() }}
+    <div class="card-head"><h2>Contact details</h2><span class="sub">You can update these</span></div>
+    <div class="card-body fields">
+      <div class="fields-2">
+        <div class="field"><label for="phone">Phone number</label><input class="input" id="phone" name="phone" type="tel" value="{{ g.user.phone }}"></div>
+        <div class="field"><label>Email</label><input class="input" value="{{ g.user.email }}" readonly></div>
+      </div>
+      <div class="field"><label for="address">Home address</label><textarea class="input" id="address" name="address" rows="2">{{ s.address }}</textarea></div>
+      <div class="fields-2">
+        <div class="field"><label for="next_of_kin">Next of kin</label><input class="input" id="next_of_kin" name="next_of_kin" value="{{ s.next_of_kin }}"></div>
+        <div class="field"><label for="next_of_kin_phone">Next of kin phone</label><input class="input" id="next_of_kin_phone" name="next_of_kin_phone" type="tel" value="{{ s.next_of_kin_phone }}"></div>
+      </div>
+    </div>
+    <div class="card-foot" style="text-align:right"><button class="btn btn-primary">Save changes</button></div>
+  </form>
+  <aside class="card">
+    <div class="card-body" style="text-align:center;padding-top:28px">
+      <span class="avatar" style="width:72px;height:72px;font-size:24px;margin:0 auto 12px">{{ g.user.initials }}</span>
+      <h2>{{ g.user.full_name }}</h2><div class="mono muted small" style="margin-top:4px">{{ s.matric_no }}</div>
+    </div>
+    <div class="card-body" style="border-top:1px solid var(--line)"><dl class="dl" style="grid-template-columns:100px 1fr;font-size:13.5px">
+      <dt>Faculty</dt><dd>{{ s.faculty.name }}</dd>
+      <dt>Department</dt><dd>{{ s.department.name }}</dd>
+      <dt>Programme</dt><dd>{{ s.programme }}</dd>
+      <dt>Level</dt><dd>{{ s.level }}</dd>
+      <dt>Entry year</dt><dd>{{ s.entry_year or '—' }}</dd>
+      <dt>Last sign-in</dt><dd>{{ g.user.last_login_at|dt }}</dd>
+    </dl></div>
+  </aside>
+</div>
+{% endblock %}

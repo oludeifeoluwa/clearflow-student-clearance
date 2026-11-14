@@ -1,0 +1,66 @@
+{% extends "layout_app.html" %}
+{% block title %}Clearance certificate{% endblock %}
+{% block foot_left %}{{ icon('shield-check', 15) }} {{ product }} Cryptographically Sealed Certificate Registry{% endblock %}
+{% block content %}
+{% set s = req.student %}
+{% set approved = req.decisions|selectattr('status','equalto','approved')|list %}
+<div class="cert-wrap">
+  <div class="row-between no-print" style="margin-bottom:18px">
+    <a class="crumb" style="margin:0" href="{{ url_for('student.dashboard') }}">{{ icon('arrow-left', 14) }} Return to Dashboard</a>
+    <div class="actions"><button class="btn" type="button" data-print>{{ icon('printer', 15) }} Print Certificate</button>
+      <button class="btn btn-primary" type="button" data-print title="Choose “Save as PDF” in the print dialog">{{ icon('download', 15) }} Download PDF</button></div>
+  </div>
+
+  {% if cert.is_revoked %}
+  <div class="cert-banner revoked"><span class="ok-dot">{{ icon('x', 18) }}</span><div><h3>Certificate revoked</h3><p>{{ cert.revoked_reason }}</p></div></div>
+  {% else %}
+  <div class="cert-banner"><span class="ok-dot">{{ icon('check', 18) }}</span>
+    <div><h3>Institutional Clearance Officially Approved</h3><p>All {{ req.mandatory_decisions|length }} mandatory units have signed and recorded digital seals.</p></div>
+    <span class="chip ref">CERT-{{ cert.number }}</span></div>
+  {% endif %}
+
+  <article class="certificate" aria-label="Clearance certificate">
+    <div class="cert-watermark" aria-hidden="true">{{ icon('graduation', 170) }}</div>
+    <div style="position:relative">
+      <div class="crest">{{ icon('graduation', 28) }}</div>
+      <div class="board">{{ institution }} · Academic Registry &amp; Administrative Board</div>
+      <div class="cert-h">Official Student Clearance Certificate</div>
+      <p class="cert-p">This document certifies that the student named herein has fully discharged all financial, academic and property obligations to the University for {{ req.category.name|lower }} clearance.</p>
+      <div class="rule"></div>
+      <div class="cert-facts">
+        <div><div class="k">Full name of student</div><div class="v">{{ s.user.full_name }}</div></div>
+        <div><div class="k">Matriculation registration number</div><div class="v mono">{{ s.matric_no }}</div></div>
+        <div><div class="k">Faculty &amp; department</div><div class="v sm">{{ s.faculty.name }} · {{ s.department.name }}</div></div>
+        <div><div class="k">Programme &amp; academic session</div><div class="v sm">{{ s.programme }} · {{ req.session_label }}</div></div>
+      </div>
+      <div class="cert-approvals">
+        <h3>{{ icon('clipboard', 18) }} Verified Office Approvals &amp; Digital Seals</h3>
+        <div class="grid-a">
+          {% for d in approved %}
+          <div class="seal-item"><div><div class="o">{{ loop.index }}. {{ d.office.name }}</div><div class="p">{{ d.officer.full_name if d.officer else '—' }}{% if d.officer and d.officer.position %} ({{ d.officer.position }}){% endif %}</div></div>
+            <span class="c">{{ icon('check', 13) }} Cleared</span></div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="cert-foot">
+        <div class="cert-qr-wrap">
+          <div class="cert-qr" title="Scan to verify">{{ qr|safe }}</div>
+          <div style="min-width:0"><div class="k">Scan or verify online:</div>
+            <span class="mono">{{ verify_link.split('?')[0] }}</span>
+            <div class="k" style="margin-top:6px">Certificate no. <span class="mono" style="display:inline">{{ cert.number }}</span> · Code <span class="mono" style="display:inline">{{ cert.verification_code }}</span></div>
+            <div class="k">SHA-256: <span class="mono" style="display:inline">{{ cert.short_digest }}</span></div></div>
+        </div>
+        <div class="cert-sign">
+          <div class="script">{{ registrar }}</div>
+          <div class="nm">{{ registrar }}, Registrar</div>
+          <div class="dt">Issued on {{ cert.issued_at.strftime('%d %B %Y') }}</div>
+        </div>
+      </div>
+    </div>
+  </article>
+  <div class="cert-links no-print">
+    <a href="{{ verify_link }}" target="_blank" rel="noopener">{{ icon('shield-check', 15) }} Open public verification page</a>
+    <span class="muted">Need an embossed paper copy? <a href="mailto:{{ support_email }}">Request via Registry Desk {{ icon('arrow-right', 13) }}</a></span>
+  </div>
+</div>
+{% endblock %}

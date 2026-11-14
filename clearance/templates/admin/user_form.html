@@ -1,0 +1,58 @@
+{% extends "layout_app.html" %}
+{% from "macros.html" import field with context %}
+{% block title %}{{ 'Edit user' if user.id else 'New user' }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('admin.users') }}">Users</a> / <span>{{ user.full_name or 'New user' }}</span>{% endblock %}
+{% block content %}
+{% set f = form if errors else {} %}
+{% macro v(name, default) %}{{ f.get(name, default) if f else default }}{% endmacro %}
+<div class="page-head"><div><div class="eyebrow">{{ 'Edit account' if user.id else 'Create account' }}</div><h1>{{ user.full_name or 'New user' }}</h1>
+  {% if user.id %}<p>Created {{ user.created_at|d }} · last sign-in {{ user.last_login_at|dt }}</p>{% endif %}</div>
+  {% if user.id and user.id != g.user.id %}<form method="post" action="{{ url_for('admin.user_toggle', uid=user.id) }}" data-confirm="{{ 'Deactivate' if user.is_active else 'Reactivate' }} this account?">{{ csrf_field() }}
+    <button class="btn {{ 'btn-bad' if user.is_active }}">{{ icon('power', 16) }} {{ 'Deactivate' if user.is_active else 'Reactivate' }}</button></form>{% endif %}</div>
+{% if errors %}<div class="alert alert-danger" style="margin-bottom:20px">{{ icon('x-circle') }}<div>Please fix the highlighted fields.</div></div>{% endif %}
+<form method="post" class="card" style="max-width:820px" novalidate>
+  {{ csrf_field() }}
+  <div class="card-body fields">
+    <div class="fields-2">
+      <div class="field"><label for="role">Role</label>
+        <select class="input {{ 'invalid' if errors.role }}" id="role" name="role">{% for r in ('student','officer','admin') %}<option value="{{ r }}" {{ 'selected' if v('role', user.role)|trim == r }}>{{ r|title }}</option>{% endfor %}</select>
+        {% if errors.role %}<div class="error-text">{{ errors.role }}</div>{% endif %}</div>
+      {{ field('full_name', 'Full name', v('full_name', user.full_name)|trim, errors=errors, required=true) }}
+      {{ field('email', 'Email', v('email', user.email)|trim, type='email', errors=errors, required=true) }}
+      {{ field('phone', 'Phone', v('phone', user.phone)|trim, errors=errors) }}
+      {{ field('password', 'New password' if user.id else 'Temporary password', '', type='password', errors=errors, hint='Leave blank to keep the current password.' if user.id else 'Share securely; the user can change it after signing in.', required=not user.id, attrs='autocomplete="new-password"') }}
+      {{ field('position', 'Position / title', v('position', user.position)|trim, errors=errors) }}
+    </div>
+
+    <div data-role="student" class="fields" hidden>
+      <hr style="margin:4px 0"><h3>Student record</h3>
+      <div class="fields-2">
+        {{ field('matric_no', 'Matric number', v('matric_no', user.student.matric_no if user.student else '')|trim, errors=errors) }}
+        <div class="field"><label for="department_id">Department</label>
+          <select class="input {{ 'invalid' if errors.department_id }}" id="department_id" name="department_id"><option value="">Choose…</option>
+          {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if v('department_id', user.student.department_id if user.student else '')|trim == d.id|string }}>{{ d.name }}</option>{% endfor %}</select>
+          {% if errors.department_id %}<div class="error-text">{{ errors.department_id }}</div>{% endif %}</div>
+        {{ field('programme', 'Programme', v('programme', user.student.programme if user.student else '')|trim, errors=errors) }}
+        <div class="field"><label for="level">Level</label><select class="input" id="level" name="level">{% for l in ('100','200','300','400','500','600') %}<option {{ 'selected' if v('level', user.student.level if user.student else '400')|trim == l }}>{{ l }}</option>{% endfor %}</select></div>
+      </div>
+    </div>
+
+    <div data-role="officer" class="fields" hidden>
+      <hr style="margin:4px 0"><h3>Office assignment</h3>
+      <div class="fields-2">
+        <div class="field"><label for="office_id">Clearance office</label>
+          <select class="input {{ 'invalid' if errors.office_id }}" id="office_id" name="office_id"><option value="" data-scope="">Choose…</option>
+          {% for o in offices %}<option value="{{ o.id }}" data-scope="{{ o.scope }}" {{ 'selected' if v('office_id', user.office_id or '')|trim == o.id|string }}>{{ o.name }}{{ '' if o.is_active else ' (inactive)' }}</option>{% endfor %}</select>
+          {% if errors.office_id %}<div class="error-text">{{ errors.office_id }}</div>{% else %}<div class="hint">Department- and faculty-scoped offices only see their own students.</div>{% endif %}</div>
+        <div class="field" data-scope="department" hidden><label for="scope_department_id">Department</label>
+          <select class="input" id="scope_department_id" name="scope_department_id"><option value="">All departments</option>
+          {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if v('scope_department_id', user.scope_department_id or '')|trim == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+        <div class="field" data-scope="faculty" hidden><label for="scope_faculty_id">Faculty</label>
+          <select class="input" id="scope_faculty_id" name="scope_faculty_id"><option value="">All faculties</option>
+          {% for fa in faculties %}<option value="{{ fa.id }}" {{ 'selected' if v('scope_faculty_id', user.scope_faculty_id or '')|trim == fa.id|string }}>{{ fa.name }}</option>{% endfor %}</select></div>
+      </div>
+    </div>
+  </div>
+  <div class="card-foot row-between"><a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Cancel</a><button class="btn btn-primary">{{ 'Save changes' if user.id else 'Create account' }}</button></div>
+</form>
+{% endblock %}

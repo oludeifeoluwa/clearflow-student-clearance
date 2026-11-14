@@ -1,0 +1,52 @@
+{% extends "layout_app.html" %}
+{% block title %}Settings & backup{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">System</div><h1>Settings &amp; backup</h1><p>Institution details, registration rules, notifications and data protection.</p></div></div>
+<div class="split split-wide">
+  <form method="post" class="card">{{ csrf_field() }}
+    <div class="card-head"><h2>General</h2></div>
+    <div class="card-body fields">
+      <div class="fields-2">
+        <div class="field"><label for="institution_name">Institution name</label><input class="input" id="institution_name" name="institution_name" value="{{ values.institution_name }}"></div>
+        <div class="field"><label for="current_session">Current session</label><input class="input" id="current_session" name="current_session" value="{{ values.current_session }}"></div>
+        <div class="field"><label for="institution_motto">Motto</label><input class="input" id="institution_motto" name="institution_motto" value="{{ values.institution_motto }}"></div>
+        <div class="field"><label for="registrar_name">Registrar (signs certificates)</label><input class="input" id="registrar_name" name="registrar_name" value="{{ values.registrar_name }}"></div>
+      </div>
+      <hr style="margin:6px 0">
+      <label class="switch"><input type="checkbox" name="allow_registration" {{ 'checked' if values.allow_registration == '1' }}> Allow student self-registration</label>
+      <label class="switch"><input type="checkbox" name="require_registry_match" {{ 'checked' if values.require_registry_match == '1' }}> Require a matching registry record to register</label>
+      <label class="switch"><input type="checkbox" name="email_notifications" {{ 'checked' if values.email_notifications == '1' }}> Send email notifications to students</label>
+      <p class="hint">Email delivery: {% if mail_configured %}SMTP configured.{% else %}SMTP not configured — emails are saved to <span class="mono">instance/outbox</span>. Set <span class="mono">MAIL_SERVER</span> to send real email.{% endif %}</p>
+    </div>
+    <div class="card-foot" style="text-align:right"><button class="btn btn-primary">Save settings</button></div>
+  </form>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-head"><div><h2>Backups</h2><div class="sub">Database + uploaded documents</div></div>
+        <form method="post" action="{{ url_for('admin.backup_create') }}">{{ csrf_field() }}<button class="btn btn-sm btn-primary">{{ icon('database', 14) }} Back up now</button></form></div>
+      {% if db_url != 'sqlite' %}<div class="card-body small muted">Using {{ db_url }} — schedule <span class="mono">pg_dump</span>/<span class="mono">mysqldump</span> on the database server.</div>{% endif %}
+      {% for name, size in backups %}
+        <div class="req" style="padding:12px 22px">
+          <div><div class="mono small" style="font-weight:600">{{ name }}</div><div class="xs muted">{{ (size / 1024)|round|int }} KB</div></div>
+          <div class="row">
+            <a class="btn btn-sm btn-ghost" href="{{ url_for('admin.backup_download', name=name) }}" aria-label="Download">{{ icon('download', 15) }}</a>
+            <form method="post" action="{{ url_for('admin.backup_restore', name=name) }}" class="row">{{ csrf_field() }}
+              <input class="input input-sm mono" name="confirm" placeholder="RESTORE" style="width:96px" aria-label="Type RESTORE to confirm">
+              <button class="btn btn-sm btn-bad">Restore</button></form>
+          </div>
+        </div>
+      {% else %}<div class="card-body small muted">No backups yet.</div>{% endfor %}
+      <div class="card-foot xs muted">Restoring keeps a safety copy of the current data first. From the command line: <span class="mono">flask --app run backup</span></div>
+    </section>
+    <section class="card card-pad tint small">
+      <h3>Security posture</h3>
+      <ul style="margin:10px 0 0;padding-left:18px;display:grid;gap:5px;color:var(--ink-2)">
+        <li>Passwords hashed (scrypt/PBKDF2)</li><li>CSRF tokens on every form</li><li>Sessions expire after {{ config.SESSION_TIMEOUT_MINUTES }} minutes idle</li>
+        <li>Accounts lock after {{ config.MAX_FAILED_LOGINS }} failed sign-ins</li><li>Uploads type-checked, ≤ {{ config.MAX_UPLOAD_MB }} MB, stored privately</li>
+        <li>{{ certs }} certificates verifiable by number + code</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

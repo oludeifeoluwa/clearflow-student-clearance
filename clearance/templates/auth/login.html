@@ -1,0 +1,35 @@
+{% extends "layout_auth.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Clearance Portal Login</h1>
+<p class="sub">Students use their matriculation number. Officers and administrators use their institutional email.</p>
+<form method="post" class="fields" novalidate>
+  {{ csrf_field() }}
+  <div class="field">
+    <div class="label-row"><label for="identifier">Matriculation number / Email</label><span class="ex">e.g. CSC/2021/001</span></div>
+    <div class="input-icon">{{ icon('id-card', 17) }}<input class="input mono" id="identifier" name="identifier" value="{{ identifier }}" autocomplete="username" required {{ '' if identifier else 'autofocus' }}></div>
+  </div>
+  <div class="field">
+    <div class="label-row"><label for="password">Password</label><a class="small" href="{{ url_for('auth.forgot_password') }}">Forgot password?</a></div>
+    <div class="input-icon has-reveal">{{ icon('lock', 17) }}<input class="input" id="password" name="password" type="password" autocomplete="current-password" required {{ 'autofocus' if identifier }}>
+      <button type="button" class="reveal" data-reveal="password" aria-label="Show password">{{ icon('eye', 17) }}</button></div>
+  </div>
+  <div class="field"><label>Academic session</label><input class="input" value="{{ current_session }} Clearance Session" readonly></div>
+  <label class="check"><input type="checkbox" name="remember" {{ 'checked' if remembered }}> Remember my ID on this browser</label>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Sign In to Portal {{ icon('arrow-right', 16) }}</button>
+</form>
+<div class="divider"></div>
+<div class="alt">First time accessing the portal?<br><a href="{{ url_for('auth.register') }}">{{ icon('user', 15) }} Activate account via matric number</a></div>
+{% endblock %}
+{% block after %}
+{% if config.DEBUG or config.SECRET_KEY.startswith('dev-') %}
+<div class="demo-box">
+  <strong>Demo accounts</strong> <span class="muted">· password <span class="mono">Password123</span></span>
+  <table>
+    {% for label, who in [('Student','CSC/2021/001'),('Student (cleared)','CSC/2021/014'),('Head of Dept (CSC)','hod.csc@crestfield.edu'),('Bursary','bursary@crestfield.edu'),('Hostels','hostels@crestfield.edu'),('Administrator','admin@crestfield.edu')] %}
+    <tr><td class="muted">{{ label }}</td><td><button type="button" class="demo-fill" data-fill="{{ who }}" data-pw="Password123">{{ who }}</button></td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

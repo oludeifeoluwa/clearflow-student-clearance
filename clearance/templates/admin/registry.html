@@ -1,0 +1,33 @@
+{% extends "layout_app.html" %}
+{% block title %}Student registry{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Institutional records</div><h1>Student registry</h1><p>Self-registration is checked against these records. In production this would sync from the Student Information System.</p></div>
+  <form class="input-icon" method="get" style="width:280px;max-width:100%">{{ icon('search', 16) }}<input class="input" name="q" value="{{ q }}" placeholder="Search matric or name" aria-label="Search registry"></form></div>
+<div class="split">
+  <section class="card">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Matric no.</th><th>Name</th><th class="hide-sm">Department</th><th>Level</th><th>Account</th></tr></thead>
+      <tbody>{% for r in records %}
+        <tr><td class="mono small">{{ r.matric_no }}</td><td><div class="t-title">{{ r.full_name }}</div><div class="t-sub">{{ r.email }}</div></td>
+          <td class="hide-sm small">{{ r.department.name }}</td><td>{{ r.level }}</td>
+          <td>{% if r.matric_no in registered %}<span class="badge b-approved">Registered</span>{% else %}<span class="badge b-waiting">Not yet</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted" style="text-align:center;padding:30px">No records found.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <form method="post" class="card">
+    {{ csrf_field() }}
+    <div class="card-head"><h2>Add record</h2></div>
+    <div class="card-body fields">
+      <div class="field"><label for="matric_no">Matric number</label><input class="input mono" id="matric_no" name="matric_no" required placeholder="CSC/2022/010"></div>
+      <div class="field"><label for="full_name">Full name</label><input class="input" id="full_name" name="full_name" required></div>
+      <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" required></div>
+      <div class="field"><label for="department_id">Department</label><select class="input" id="department_id" name="department_id" required>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="programme">Programme</label><input class="input" id="programme" name="programme" placeholder="B.Sc. Computer Science"></div>
+      <div class="fields-2">
+        <div class="field"><label for="level">Level</label><select class="input" id="level" name="level">{% for l in ('100','200','300','400','500') %}<option {{ 'selected' if l == '400' }}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="entry_year">Entry year</label><input class="input" id="entry_year" name="entry_year" type="number" min="1990" max="2100"></div>
+      </div>
+    </div>
+    <div class="card-foot"><button class="btn btn-primary btn-block">{{ icon('plus', 16) }} Add to registry</button></div>
+  </form>
+</div>
+{% endblock %}

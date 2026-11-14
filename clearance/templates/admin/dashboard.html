@@ -1,0 +1,77 @@
+{% extends "layout_app.html" %}
+{% block title %}Admin console{% endblock %}
+{% block foot_left %}{{ icon('shield', 15) }} {{ product }} Institutional Administration Console · Role-based Security &amp; Governance Engine{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Institution control center <span class="sep"></span> <b>Session {{ current_session }}</b></div>
+    <h1 style="margin-top:8px">Clearance Administration &amp; Workflow Management</h1>
+    <p>Configure clearance periods, assign officers to institutional desks, set mandatory approval rules and audit system activity.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('admin.export_csv') }}">{{ icon('download', 15) }} Export Clearance Report</a>
+    <a class="btn btn-primary" href="{{ url_for('admin.offices') }}">{{ icon('plus', 15) }} Configure New Unit</a></div>
+</div>
+
+{% set rate = ((100 * stats.completed / stats.submitted) if stats.submitted else 0) %}
+<div class="grid grid-4">
+  <a class="card stat" href="{{ url_for('admin.users', role='student') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Registered Students</div><div class="stat-value">{{ stats.students }}</div><div class="stat-note">{{ stats.submitted }} applications submitted</div></div><span class="stat-icon">{{ icon('users', 19) }}</span></a>
+  <a class="card stat" href="{{ url_for('admin.applications', status='completed') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Clearance Completed</div><div class="stat-value">{{ stats.completed }}</div><div class="stat-note ok">{{ '%.1f'|format(rate) }}% completion rate</div></div><span class="stat-icon">{{ icon('check-circle', 19) }}</span></a>
+  <a class="card stat" href="{{ url_for('admin.applications', status='in_progress') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Under Unit Review</div><div class="stat-value warn">{{ stats.in_progress }}</div><div class="stat-note">Across {{ offices|selectattr('in_workflow')|list|length }} active desks</div></div><span class="stat-icon warn">{{ icon('clipboard', 19) }}</span></a>
+  <a class="card stat" href="{{ url_for('admin.applications', status='action_required') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Action Required / Flagged</div><div class="stat-value bad">{{ stats.action_required }}</div><div class="stat-note bad">Rejected or re-upload requested</div></div><span class="stat-icon bad">{{ icon('flag', 19) }}</span></a>
+</div>
+
+<section class="card card-pad" style="margin-top:22px">
+  <div class="row-between wrap" style="padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:20px">
+    <div><h2>Active Clearance Session &amp; Regulatory Rules</h2><p class="small muted" style="margin-top:3px">Submission window, turnaround SLA and certificate release policy.</p></div>
+    {% if window %}<span class="session-pill">Window {{ 'Open' if window.period_open else 'Closed' }}: {{ window.period_start|d }} – {{ window.period_end|d }}</span>{% endif %}
+  </div>
+  <form method="post" action="{{ url_for('admin.rules') }}" class="fields-3" style="align-items:end">
+    {{ csrf_field() }}
+    <div class="field"><label for="current_session">Clearance academic session</label><input class="input" id="current_session" name="current_session" value="{{ current_session }}" pattern="\d{4}/\d{4}"></div>
+    <div class="field"><label for="sla_hours">Turnaround SLA threshold</label>
+      <select class="input" id="sla_hours" name="sla_hours">{% for h, lbl in [(24,'24 hours (Express)'),(48,'48 hours (Standard institutional SLA)'),(72,'72 hours'),(120,'5 days')] %}<option value="{{ h }}" {{ 'selected' if sla_hours == h }}>{{ lbl }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Certificate release policy</label>
+      <div class="row" style="gap:8px"><input class="input" value="Automatic on 100% mandatory sign-off" readonly><button class="btn btn-primary" style="height:44px">Save</button></div></div>
+  </form>
+  {% if categories %}<div class="row wrap small muted" style="margin-top:16px;gap:16px">{% for c in categories %}<span class="row" style="gap:6px">{{ icon('calendar', 14) }} <b style="color:var(--ink-2)">{{ c.name }}</b> {{ c.period_start|d }} – {{ c.period_end|d }} <a href="{{ url_for('admin.category', cid=c.id) }}">edit</a></span>{% endfor %}</div>{% endif %}
+</section>
+
+<div class="section-title">
+  <div><h2>Clearance Units &amp; Assigned Officers</h2><p>Officer assignments, workload and mandatory proof documents per desk.</p></div>
+  <div class="actions"><a class="btn btn-sm" href="{{ url_for('admin.categories') }}">{{ icon('workflow', 14) }} Reorder Routing</a><a class="btn btn-sm" href="{{ url_for('admin.users', role='officer') }}">{{ icon('users', 14) }} Manage Officers</a></div>
+</div>
+<section class="card"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Seq</th><th>Clearance Unit / Office</th><th>Assigned Officers</th><th class="hide-sm">Mandatory Requirements</th><th>Queue</th><th>Status / Actions</th></tr></thead>
+  <tbody>{% for o in offices %}
+    <tr>
+      <td class="num">{{ '%02d'|format(loop.index) }}</td>
+      <td><div class="unit"><span class="unit-icon">{{ icon(office_icon(o.office), 17) }}</span><div><div class="t-title">{{ o.office.name }}</div><div class="t-sub">{{ o.office.scope|title }} scope{% if o.avg_hours is not none %} · avg {{ '%.0f'|format(o.avg_hours) }}h{% endif %}</div></div></div></td>
+      <td>{% if o.officer_list %}{% set first = o.officer_list[0] %}<div class="row" style="gap:8px"><span class="avatar" style="width:28px;height:28px;font-size:10.5px">{{ first.initials }}</span><span class="small">{{ first.full_name }}{% if o.officer_list|length > 1 %} <span class="muted">+ {{ o.officer_list|length - 1 }} more</span>{% endif %}</span></div>
+        {% else %}<span class="small" style="color:var(--bad);font-weight:600">Unstaffed</span>{% endif %}</td>
+      <td class="hide-sm small" style="max-width:240px;color:var(--ink-2)">{{ o.requirements|map(attribute='name')|join(', ') or '—' }}</td>
+      <td><div class="row" style="gap:8px"><b class="mono" style="width:18px">{{ o.pending }}</b><div class="bar warn" style="width:60px"><span style="width:{{ 100 * o.pending / max_pending }}%"></span></div></div></td>
+      <td><div class="row" style="gap:10px">{% if not o.office.is_active %}<span class="badge b-waiting plain">Inactive</span>{% elif o.mandatory %}<span class="badge b-approved plain">Mandatory</span>{% elif o.in_workflow %}<span class="badge b-brand plain">Optional</span>{% else %}<span class="badge b-waiting plain">Unrouted</span>{% endif %}
+        <a class="small" style="font-weight:600;color:var(--ink)" href="{{ url_for('admin.offices', edit=o.office.id) }}">Edit Desk</a></div></td>
+    </tr>{% endfor %}
+  </tbody></table></div></section>
+
+<div class="grid grid-2" style="margin-top:22px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+  <section class="card card-pad">
+    <div class="row-between" style="margin-bottom:10px"><div><h2>Security &amp; Clearance Audit Trail</h2><p class="small muted" style="margin-top:3px">Officer endorsements, rejections, submissions and administrative changes.</p></div>
+      <a class="link" href="{{ url_for('admin.audit_log') }}">{{ icon('download', 14) }} Full audit log</a></div>
+    <div class="audit-list">
+      {% for a in trail %}
+        {% set kind = 'bad' if 'rejected' in a.action or 'revoke' in a.action or 'deactivate' in a.action else ('warn' if 'reupload' in a.action or 'resubmit' in a.action else '') %}
+        <div class="audit-item {{ kind }}">{{ icon('alert' if kind else 'check-circle', 17) }}
+          <div class="what"><b>{{ a.action.replace('.', ' ').replace('_', ' ')|title }}</b> <span>{{ a.entity_id }}{% if a.details %} · {{ a.details|truncate(60) }}{% endif %}</span></div>
+          <span class="by">By: <b>{{ a.user.full_name if a.user else 'System' }}</b></span>
+          <span class="when">{{ a.created_at|dt('%d %b %Y, %H:%M:%S') }}</span></div>
+      {% else %}<p class="small muted">No activity yet.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="card card-pad">
+    <h2>Submissions</h2><p class="small muted" style="margin-top:3px">Last 14 days</p>
+    <div class="cols" style="margin-top:12px">
+      {% for day, n in trend %}<div class="col" title="{{ day.strftime('%d %b') }}: {{ n }}"><span class="{{ 'zero' if not n }}" style="height:{{ (100 * n / trend_max)|round }}%"></span><em>{{ day.strftime('%d') }}</em></div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

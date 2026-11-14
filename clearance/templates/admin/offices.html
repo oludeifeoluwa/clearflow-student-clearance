@@ -1,0 +1,33 @@
+{% extends "layout_app.html" %}
+{% block title %}Clearance offices{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Organisation</div><h1>Clearance offices</h1><p>Offices review applications. Assign officers to them from the Users page.</p></div></div>
+<div class="split">
+  <section class="card">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Office</th><th>Scope</th><th class="hide-sm">Officers</th><th>Pending</th><th>Status</th><th></th></tr></thead>
+      <tbody>{% for o in items %}
+        <tr><td><div class="t-title">{{ o.name }} <span class="mono t-sub">{{ o.code }}</span></div><div class="t-sub">{{ o.description|truncate(80) }}</div></td>
+          <td><span class="tag">{{ o.scope|title }}</span></td>
+          <td class="hide-sm small">{% for u in o.officers if u.is_active %}<a href="{{ url_for('admin.user_edit', uid=u.id) }}">{{ u.full_name }}</a>{% if u.scope_department %} ({{ u.scope_department.code }}){% elif u.scope_faculty %} ({{ u.scope_faculty.code }}){% endif %}{{ ', ' if not loop.last }}{% else %}<span style="color:var(--bad)">None assigned</span>{% endfor %}</td>
+          <td>{{ pending.get(o.id, 0) }}</td>
+          <td>{% if o.is_active %}<span class="badge b-approved">Active</span>{% else %}<span class="badge b-waiting">Inactive</span>{% endif %}</td>
+          <td><a class="btn btn-sm btn-ghost" href="{{ url_for('admin.offices', edit=o.id) }}">{{ icon('edit', 14) }}</a></td></tr>
+      {% endfor %}</tbody></table></div>
+  </section>
+  <form method="post" class="card" id="office-form">
+    {{ csrf_field() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="card-head"><h2>{{ 'Edit ' ~ edit.name if edit else 'New office' }}</h2>{% if edit %}<a class="small" href="{{ url_for('admin.offices') }}">Cancel</a>{% endif %}</div>
+    <div class="card-body fields">
+      <div class="field"><label for="name">Name</label><input class="input" id="name" name="name" value="{{ edit.name if edit }}" required></div>
+      <div class="field"><label for="code">Code</label><input class="input mono" id="code" name="code" value="{{ edit.code if edit }}" required></div>
+      <div class="field"><label for="scope">Scope</label><select class="input" id="scope" name="scope">
+        {% for s, label in [('institution','Institution-wide'),('faculty','Per faculty'),('department','Per department')] %}<option value="{{ s }}" {{ 'selected' if edit and edit.scope == s }}>{{ label }}</option>{% endfor %}</select>
+        <div class="hint">Per-department offices (e.g. HOD) only show each officer their own department's students.</div></div>
+      <div class="field"><label for="description">What this office checks</label><textarea class="input" id="description" name="description" rows="3">{{ edit.description if edit }}</textarea></div>
+      <label class="switch"><input type="checkbox" name="is_active" {{ 'checked' if not edit or edit.is_active }}> Active</label>
+    </div>
+    <div class="card-foot"><button class="btn btn-primary btn-block">{{ 'Save office' if edit else 'Create office' }}</button></div>
+  </form>
+</div>
+{% endblock %}

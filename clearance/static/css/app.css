@@ -238,7 +238,7 @@ select.input { appearance: none; padding-right: 38px; background-image: url("dat
 .input-icon { position: relative; }
 .input-icon > .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .input-icon .input { padding-left: 40px; }
-.input-icon .reveal { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; background: none; color: var(--muted); border-radius: 6px; display: grid; place-items: center; cursor: pointer; }
+.input-icon .reveal { position: absolute; right: 5px; top: 0; bottom: 0; margin: auto 0; width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--muted); border-radius: 6px; display: grid; place-items: center; cursor: pointer; }
 .input-icon .reveal:hover { color: var(--ink); background: var(--surface-2); }
 .input-icon.has-reveal .input { padding-right: 46px; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
@@ -800,3 +800,16 @@ a.card:hover, .office-card:hover, .step-card:hover, .help-card:hover { transform
   .auth-side { display: none; }
   .auth-top-logo { visibility: visible; }
 }
+
+/* sign-in card: compact enough for a 768px-high laptop screen */
+.auth-card { padding: 4px 26px 24px; }
+.auth-card .seg { margin: 18px 0 22px; }
+.auth-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.auth-title .chip { height: 26px; font-size: 11.5px; }
+.auth-card .sub { margin: 6px 0 20px; }
+.auth-card .fields { gap: 14px; }
+.auth-card .divider { margin: 18px 0 14px; }
+.input-icon .reveal svg { display: block; }
+.input-icon .reveal.on { color: var(--brand); }
+.auth-main { padding: 12px 16px 32px; align-items: start; }
+@media (min-height: 820px) { .auth-main { align-items: center; } }

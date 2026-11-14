@@ -1,8 +1,9 @@
 """Pages shared by every signed-in role: notifications, password, secure document access."""
+import io
 import os
 
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
-                   request, send_from_directory, url_for)
+                   request, send_file, send_from_directory, url_for)
 
 from ..extensions import db
 from ..models import Document, Notification
@@ -83,6 +84,10 @@ def document(doc_id):
         audit("document.access_denied", "document", doc.id)
         db.session.commit()
         abort(403)
+    if doc.content is not None:
+        return send_file(io.BytesIO(doc.content), mimetype=doc.mime_type, download_name=doc.original_name,
+                         as_attachment=request.args.get("download") == "1", max_age=0)
+    # Legacy files stored on disk
     path = os.path.join(current_app.config["UPLOAD_FOLDER"], doc.stored_name)
     if not os.path.exists(path):
         abort(404)

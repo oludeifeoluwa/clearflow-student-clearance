@@ -147,8 +147,8 @@ def _user_form(user):
 
     matric = f.get("matric_no", "").strip().upper()
     if role == "student":
-        if not matric:
-            errors["matric_no"] = "Matric number is required for students."
+        if not re.fullmatch(r"\d{11}", matric):
+            errors["matric_no"] = "Matric numbers are 11 digits, e.g. 23010306033."
         elif Student.query.filter(Student.matric_no == matric,
                                   Student.user_id != (user.id or 0)).first():
             errors["matric_no"] = "Matric number already in use."
@@ -243,8 +243,8 @@ def registry():
         f = request.form
         matric = f.get("matric_no", "").strip().upper()
         dept = db.session.get(Department, f.get("department_id", type=int) or 0)
-        if not matric or not dept or not _clean("full_name") or "@" not in f.get("email", ""):
-            flash("Matric number, name, email and department are required.", "danger")
+        if not re.fullmatch(r"\d{11}", matric) or not dept or not _clean("full_name") or "@" not in f.get("email", ""):
+            flash("Enter an 11-digit matric number, name, email and department.", "danger")
         elif InstitutionalRecord.query.filter_by(matric_no=matric).first():
             flash("That matric number is already in the registry.", "danger")
         else:

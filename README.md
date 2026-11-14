@@ -19,13 +19,13 @@ Open http://127.0.0.1:5000. The database and demo data are created on first run.
 
 | Role | Sign in with |
 |---|---|
-| Student | `CSC/2021/001`, `CSC/2021/014`, `EEE/2020/009` |
+| Student | `21010306001`, `21010306014`, `20020106009` |
 | Head of Dept (Computer Science) | `hod.csc@crestfield.edu` |
 | Faculty Officer (Science) | `faculty.sci@crestfield.edu` |
 | Library / Bursary / Student Affairs / Hostels / Sports / Registry | `library@`, `bursary@`, `affairs@`, `hostels@`, `sports@`, `registry@crestfield.edu` |
 | Administrator | `admin@crestfield.edu` |
 
-To try self-registration, use registry records that have no account yet. For example, matric `CSC/2021/027` with email `fatima.bello@student.crestfield.edu`.
+To try self-registration, use registry records that have no account yet. For example, matric `21010306027` with email `fatima.bello@student.crestfield.edu`.
 
 To start again from a clean state, delete the `instance/` folder.
 
@@ -65,6 +65,16 @@ To start again from a clean state, delete the `instance/` folder.
 | `MAX_UPLOAD_MB`, `SESSION_TIMEOUT_MINUTES`, `INSTITUTION_NAME` | Tuning |
 
 Serve the app behind HTTPS with a WSGI server, for example `waitress-serve --port 8000 run:app` or `gunicorn run:app`. Set `FLASK_DEBUG=0` so the demo-account panel is hidden. For a fresh database without demo data, run `flask --app run init-db --no-demo`, then create the first administrator.
+
+## Deploy to Render
+
+The repo includes a Render Blueprint (`render.yaml`): a free Python web service (gunicorn) plus a free PostgreSQL database.
+
+1. Open https://dashboard.render.com/blueprint/new?repo=https://github.com/oludeifeoluwa/clearflow-student-clearance
+2. Connect GitHub when asked and give Render access to this repository.
+3. Click **Apply**. The first deploy creates the tables and demo data automatically.
+
+Notes: uploaded documents are stored in the database, so they survive redeploys. Render's free web services sleep after 15 minutes idle (first request then takes ~1 minute), and free Postgres databases expire after 30 days. Set `DEMO_MODE=0` to hide the demo-accounts panel.
 
 ## Tests
 

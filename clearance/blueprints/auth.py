@@ -15,7 +15,7 @@ from ..services import send_email
 bp = Blueprint("auth", __name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$")
-MATRIC_RE = re.compile(r"^[A-Z]{2,5}/\d{4}/\d{3,4}$")
+MATRIC_RE = re.compile(r"^\d{11}$")
 
 
 def _find_user(identifier):
@@ -87,12 +87,12 @@ def register():
     form = request.form
     if request.method == "POST":
         errors = {}
-        matric = form.get("matric_no", "").strip().upper()
+        matric = "".join(form.get("matric_no", "").split())
         email = form.get("email", "").strip().lower()
         name = " ".join(form.get("full_name", "").split())
         password = form.get("password", "")
         if not MATRIC_RE.match(matric):
-            errors["matric_no"] = "Use the format DEPT/YEAR/NUMBER, e.g. CSC/2021/001."
+            errors["matric_no"] = "Matric numbers are 11 digits, e.g. 23010306033."
         if not EMAIL_RE.match(email):
             errors["email"] = "Enter a valid email address."
         if len(name) < 3:

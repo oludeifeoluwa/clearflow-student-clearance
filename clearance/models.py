@@ -289,6 +289,8 @@ class Document(db.Model):
     mime_type = db.Column(db.String(100))
     size_bytes = db.Column(db.Integer)
     sha256 = db.Column(db.String(64))
+    # File bytes live in the database so uploads survive redeploys on hosts with ephemeral disks.
+    content = db.orm.deferred(db.Column(db.LargeBinary))
     uploaded_at = db.Column(db.DateTime, default=now, nullable=False)
 
     request = db.relationship("ClearanceRequest", back_populates="documents")

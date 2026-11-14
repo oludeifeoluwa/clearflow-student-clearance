@@ -114,12 +114,12 @@ def seed_demo():
 
     # Registry records (some already registered, some available for self-registration)
     records = [
-        ("CSC/2021/001", "Amaka Johnson", "amaka.johnson@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
-        ("CSC/2021/014", "David Mensah", "david.mensah@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
-        ("CSC/2021/027", "Fatima Bello", "fatima.bello@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
-        ("EEE/2020/009", "Chinedu Okafor", "chinedu.okafor@student.crestfield.edu", "EEE", "B.Eng. Electrical Engineering", "500", 2020),
-        ("ACC/2021/033", "Blessing Udo", "blessing.udo@student.crestfield.edu", "ACC", "B.Sc. Accounting", "400", 2021),
-        ("MTH/2023/005", "Yusuf Garba", "yusuf.garba@student.crestfield.edu", "MTH", "B.Sc. Mathematics", "200", 2023),
+        ("21010306001", "Amaka Johnson", "amaka.johnson@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
+        ("21010306014", "David Mensah", "david.mensah@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
+        ("21010306027", "Fatima Bello", "fatima.bello@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
+        ("20020106009", "Chinedu Okafor", "chinedu.okafor@student.crestfield.edu", "EEE", "B.Eng. Electrical Engineering", "500", 2020),
+        ("21030106033", "Blessing Udo", "blessing.udo@student.crestfield.edu", "ACC", "B.Sc. Accounting", "400", 2021),
+        ("23010106005", "Yusuf Garba", "yusuf.garba@student.crestfield.edu", "MTH", "B.Sc. Mathematics", "200", 2023),
     ]
     for matric, name, email, dcode, prog, level, year in records:
         db.session.add(InstitutionalRecord(matric_no=matric, full_name=name, email=email, department=depts[dcode],

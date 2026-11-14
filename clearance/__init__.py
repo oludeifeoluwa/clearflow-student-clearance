@@ -15,6 +15,9 @@ from .extensions import db
 def create_app(config_class=Config):
     app = Flask(__name__, instance_path=INSTANCE_DIR)
     app.config.from_object(config_class)
+    if os.environ.get("BEHIND_PROXY", "0") == "1":
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     for key in ("UPLOAD_FOLDER", "BACKUP_FOLDER", "OUTBOX_FOLDER"):
         os.makedirs(app.config[key], exist_ok=True)
     os.makedirs(app.instance_path, exist_ok=True)
@@ -128,8 +131,10 @@ def create_app(config_class=Config):
         """Create tables (and optional demo data)."""
         db.create_all()
         if demo:
+            from .demo import seed_activity
             from .seed import seed_demo
             seed_demo()
+            seed_activity(app)
         click.echo("Database ready.")
 
     @app.cli.command("backup")

@@ -17,7 +17,7 @@
     {{ csrf_field() }}
     <div class="card-head"><h2>Add record</h2></div>
     <div class="card-body fields">
-      <div class="field"><label for="matric_no">Matric number</label><input class="input mono" id="matric_no" name="matric_no" required placeholder="CSC/2022/010"></div>
+      <div class="field"><label for="matric_no">Matric number</label><input class="input mono" id="matric_no" name="matric_no" required placeholder="22010306010"></div>
       <div class="field"><label for="full_name">Full name</label><input class="input" id="full_name" name="full_name" required></div>
       <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" required></div>
       <div class="field"><label for="department_id">Department</label><select class="input" id="department_id" name="department_id" required>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>

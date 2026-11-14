@@ -193,8 +193,8 @@
 /* ---------- responsive */
 @media (max-width: 1080px) {
   .lhero-grid { grid-template-columns: 1fr; gap: 48px; }
-  .hero-figure { max-width: 520px; margin-left: auto; }
-  .slip { left: -40px; }
+  .hero-figure { max-width: 560px; width: 100%; margin: 0 auto; padding-bottom: 0; }
+  .slip { left: 16px; bottom: 16px; }
   .route-cols { grid-template-columns: 1fr 1fr; }
   .split-feature, .lverify-in { grid-template-columns: 1fr; gap: 48px; }
   .bento { grid-template-columns: repeat(2, 1fr); }

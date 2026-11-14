@@ -10,15 +10,24 @@ BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 
 
+def _database_url():
+    url = os.environ.get("DATABASE_URL", "")
+    if not url:
+        return "sqlite:///" + os.path.join(INSTANCE_DIR, "clearance.db")
+    # Render hands out postgres:// URLs; SQLAlchemy + psycopg 3 needs postgresql+psycopg://
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me-in-production")
 
     # Database: SQLite by default; set DATABASE_URL for PostgreSQL/MySQL, e.g.
     #   postgresql+psycopg://user:pass@host/clearance
     #   mysql+pymysql://user:pass@host/clearance
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "sqlite:///" + os.path.join(INSTANCE_DIR, "clearance.db")
-    )
+    SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
@@ -52,6 +61,7 @@ class Config:
     MAIL_FROM = os.environ.get("MAIL_FROM", "clearance@university.edu")
 
     INSTITUTION_NAME = os.environ.get("INSTITUTION_NAME", "Crestfield University")
+    DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
     PREFERRED_URL_SCHEME = os.environ.get("PREFERRED_URL_SCHEME", "http")
 
 

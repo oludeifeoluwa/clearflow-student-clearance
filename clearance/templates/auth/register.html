@@ -8,7 +8,7 @@
 <form method="post" class="fields" novalidate>
   {{ csrf_field() }}
   <div class="fields-2">
-    {{ field('matric_no', 'Matriculation number', form.get('matric_no'), errors=errors, hint='Format DEPT/YEAR/NUMBER', required=true, attrs='autocomplete="off" placeholder="CSC/2021/027" style="font-family:var(--font-mono)"') }}
+    {{ field('matric_no', 'Matriculation number', form.get('matric_no'), errors=errors, hint='11 digits, as printed on your matric slip', required=true, attrs='autocomplete="off" inputmode="numeric" maxlength="11" placeholder="23010306033" style="font-family:var(--font-mono)"') }}
     {{ field('full_name', 'Full name', form.get('full_name'), errors=errors, required=true, attrs='autocomplete="name"') }}
   </div>
   {{ field('email', 'Institutional email', form.get('email'), type='email', errors=errors, required=true, attrs='autocomplete="email" placeholder="you@student.crestfield.edu"') }}

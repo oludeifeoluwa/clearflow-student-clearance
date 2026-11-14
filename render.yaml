@@ -1,0 +1,45 @@
+# Render Blueprint: ClearFlow student clearance system
+# Deploy: https://dashboard.render.com/blueprint/new?repo=https://github.com/oludeifeoluwa/clearflow-student-clearance
+services:
+  - type: web
+    name: clearflow
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    # init-db creates tables and, on an empty database only, the demo data
+    startCommand: flask --app run init-db && gunicorn run:app --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: clearflow-db
+          property: connectionString
+      - key: BEHIND_PROXY
+        value: "1"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: PREFERRED_URL_SCHEME
+        value: https
+      - key: DEMO_MODE
+        value: "1"   # shows the demo-accounts panel on the sign-in page; set to 0 for real use
+      - key: INSTITUTION_NAME
+        value: Crestfield University
+      # Optional real email delivery (leave unset to keep emails in the app only)
+      - key: MAIL_SERVER
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+
+databases:
+  - name: clearflow-db
+    databaseName: clearflow
+    plan: free
+    region: frankfurt

@@ -154,11 +154,7 @@ def save_upload(req, owner, file_storage, doc_type, requirement=None):
     if not any(data.startswith(sig) for sig in MAGIC[ext]):
         raise WorkflowError("The file contents don't match its type. Upload a genuine PDF or image.")
     stored = f"{uuid.uuid4().hex}.{ext}"
-    folder = current_app.config["UPLOAD_FOLDER"]
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, stored), "wb") as fh:
-        fh.write(data)
-    doc = Document(
+    doc = Document(content=data, 
         request_id=req.id, owner_id=owner.id, requirement_id=requirement.id if requirement else None,
         doc_type=doc_type[:150], original_name=original, stored_name=stored,
         mime_type={"pdf": "application/pdf", "png": "image/png"}.get(ext, "image/jpeg"),

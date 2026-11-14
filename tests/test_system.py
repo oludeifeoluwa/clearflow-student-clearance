@@ -37,7 +37,7 @@ def login(client, who, pw=DEMO_PASSWORD):
     return client.post("/login", data={"identifier": who, "password": pw})
 
 
-def start_and_submit(client, student="CSC/2021/001"):
+def start_and_submit(client, student="21010306001"):
     login(client, student)
     r = client.post("/student/apply/GRD")
     assert r.status_code == 302
@@ -66,27 +66,27 @@ def approve(client, req, office_code, officer_email, action="approve", comment="
 
 # ------------------------------------------------------------------ auth
 def test_login_with_matric_and_email(client):
-    assert login(client, "CSC/2021/001").headers["Location"].endswith("/student/")
+    assert login(client, "21010306001").headers["Location"].endswith("/student/")
     assert login(client, "admin@crestfield.edu").headers["Location"].endswith("/admin/")
     assert login(client, "library@crestfield.edu").headers["Location"].endswith("/officer/")
 
 
 def test_bad_password_and_lockout(client, app):
     for _ in range(app.config["MAX_FAILED_LOGINS"]):
-        assert login(client, "CSC/2021/001", "wrong").status_code == 401
+        assert login(client, "21010306001", "wrong").status_code == 401
     # Correct password is now refused because the account is locked
-    assert login(client, "CSC/2021/001").status_code == 401
+    assert login(client, "21010306001").status_code == 401
 
 
 def test_registration_verified_against_registry(client):
-    data = {"matric_no": "CSC/2021/027", "full_name": "Fatima Bello", "password": "abc12345", "confirm": "abc12345"}
+    data = {"matric_no": "21010306027", "full_name": "Fatima Bello", "password": "abc12345", "confirm": "abc12345"}
     r = client.post("/register", data={**data, "email": "wrong@x.com"})
     assert r.status_code == 422
-    r = client.post("/register", data={**data, "matric_no": "CSC/2021/999", "email": "x@y.com"})
+    r = client.post("/register", data={**data, "matric_no": "21010306999", "email": "x@y.com"})
     assert r.status_code == 422 and b"registry" in r.data
     r = client.post("/register", data={**data, "email": "fatima.bello@student.crestfield.edu"})
     assert r.status_code == 302
-    assert Student.query.filter_by(matric_no="CSC/2021/027").one().level == "400"
+    assert Student.query.filter_by(matric_no="21010306027").one().level == "400"
 
 
 def test_password_reset_token_is_single_use(client, app):
@@ -103,7 +103,7 @@ def test_password_reset_token_is_single_use(client, app):
 # ------------------------------------------------------------------ RBAC
 def test_role_based_access(client):
     assert client.get("/admin/").status_code == 302  # anonymous → login
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     assert client.get("/admin/").status_code == 403
     assert client.get("/officer/").status_code == 403
     login(client, "library@crestfield.edu")
@@ -119,7 +119,7 @@ def test_csrf_enforced(app):
 
 # ------------------------------------------------------------------ uploads
 def test_upload_rejects_wrong_types(client):
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     client.post("/student/apply/GRD")
     req = ClearanceRequest.query.one()
     url = f"/student/applications/{req.id}/documents"
@@ -132,7 +132,7 @@ def test_upload_rejects_wrong_types(client):
 
 
 def test_cannot_submit_without_required_documents(client):
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     client.post("/student/apply/GRD")
     req = ClearanceRequest.query.one()
     client.post(f"/student/applications/{req.id}/review", data={"declaration": "on"})
@@ -143,7 +143,7 @@ def test_cannot_submit_without_required_documents(client):
 def test_documents_private_to_owner_and_assigned_offices(client):
     req = start_and_submit(client)
     doc = req.documents[0]
-    login(client, "CSC/2021/014")  # another student
+    login(client, "21010306014")  # another student
     assert client.get(f"/documents/{doc.id}").status_code == 403
     login(client, "hod.eee@crestfield.edu")  # HOD of another department
     assert client.get(f"/documents/{doc.id}").status_code == 403
@@ -174,7 +174,7 @@ def test_full_clearance_flow_issues_certificate(client):
 
     # Student resubmits
     bur = next(d for d in req.decisions if d.office.code == "BUR")
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     client.post(f"/student/applications/{req.reference}/resubmit/{bur.id}", data={"response": "Uploaded the receipt"})
     db.session.refresh(req)
     assert req.status == "in_progress" and bur.status == "pending"
@@ -200,7 +200,7 @@ def test_full_clearance_flow_issues_certificate(client):
     assert hod.status == "approved"
 
     # Certificate page + public verification
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     r = client.get(f"/student/applications/{req.reference}/certificate")
     assert r.status_code == 200 and cert.number.encode() in r.data and b"<svg" in r.data
     client.post("/logout")
@@ -218,14 +218,14 @@ def test_closed_period_blocks_applications(client):
     cat = ClearanceCategory.query.filter_by(code="GRD").one()
     cat.period_end = date.today() - timedelta(days=1)
     db.session.commit()
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     client.post("/student/apply/GRD")
     assert ClearanceRequest.query.count() == 0
 
 
 def test_level_eligibility(client):
     # Yusuf is 200 level; graduation is for 400/500 only
-    client.post("/register", data={"matric_no": "MTH/2023/005", "full_name": "Yusuf Garba",
+    client.post("/register", data={"matric_no": "23010106005", "full_name": "Yusuf Garba",
                                    "email": "yusuf.garba@student.crestfield.edu", "password": "abc12345", "confirm": "abc12345"})
     client.post("/student/apply/GRD")
     assert ClearanceRequest.query.count() == 0
@@ -234,7 +234,7 @@ def test_level_eligibility(client):
 # ------------------------------------------------------------------ admin & pages render
 def test_every_page_renders(client):
     req = start_and_submit(client)
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     for url in ["/student/", "/student/profile", "/student/applications", f"/student/applications/{req.reference}",
                 f"/student/applications/{req.reference}/documents", "/notifications", "/account/password"]:
         assert client.get(url).status_code == 200, url
@@ -285,7 +285,7 @@ def test_reupload_request_and_resubmit(client):
     db.session.refresh(d)
     assert d.status == "rejected" and d.reupload_requested and d.display_status == "reupload"
     assert Notification.query.filter(Notification.title.like("%re-upload requested")).count() == 1
-    login(client, "CSC/2021/001")
+    login(client, "21010306001")
     client.post(f"/student/applications/{req.reference}/resubmit/{d.id}", data={"response": "New scan uploaded"})
     db.session.refresh(d)
     assert d.status == "pending" and not d.reupload_requested
@@ -310,7 +310,7 @@ def test_certificate_seal_verification(client, app):
 
 
 def test_remember_me_prefills_identifier(client):
-    r = client.post("/login", data={"identifier": "CSC/2021/001", "password": DEMO_PASSWORD, "remember": "on"})
+    r = client.post("/login", data={"identifier": "21010306001", "password": DEMO_PASSWORD, "remember": "on"})
     assert "cf_id=" in r.headers.get("Set-Cookie", "")
     client.post("/logout")
-    assert b'value="CSC/2021/001"' in client.get("/login").data
+    assert b'value="21010306001"' in client.get("/login").data

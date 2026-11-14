@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime
 
 import click
-from flask import Flask, g, render_template, request
+from flask import Flask, g, render_template, request, url_for
 from markupsafe import Markup
 
 from .config import Config, INSTANCE_DIR
@@ -60,6 +60,15 @@ def create_app(config_class=Config):
             "office_icon": office_icon,
             "now": datetime.now(),
         }
+
+    @app.template_global()
+    def asset(filename):
+        """Static URL with a version stamp so browsers pick up changes immediately."""
+        try:
+            v = int(os.path.getmtime(os.path.join(app.static_folder, filename)))
+        except OSError:
+            v = 0
+        return url_for("static", filename=filename, v=v)
 
     @app.template_global()
     def csrf_field():

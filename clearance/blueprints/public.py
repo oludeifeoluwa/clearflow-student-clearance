@@ -1,11 +1,12 @@
 """Public pages: home, certificate verification."""
 import re
 
-from flask import Blueprint, g, redirect, render_template, request
+from flask import Blueprint, g, redirect, render_template, request, url_for
 
 from ..extensions import db
 from ..models import Certificate, ClearanceCategory, Office
 from ..security import audit, home_for
+from ..services import qr_svg
 
 bp = Blueprint("public", __name__)
 
@@ -16,7 +17,8 @@ def home():
         return redirect(home_for(g.user))
     categories = ClearanceCategory.query.filter_by(is_active=True).order_by(ClearanceCategory.name).all()
     offices = Office.query.filter_by(is_active=True).order_by(Office.id).all()
-    return render_template("public/home.html", categories=categories, offices=offices)
+    demo_qr = qr_svg(url_for("public.verify", _external=True))
+    return render_template("public/home.html", categories=categories, offices=offices, demo_qr=demo_qr)
 
 
 @bp.route("/verify")

@@ -1,25 +1,35 @@
 {% extends "base.html" %}
 {% from "macros.html" import flashes with context %}
 {% set ep = request.endpoint or '' %}
+{% block body_class %}auth-body{% endblock %}
 {% block body %}
-<header class="auth-top">
-  {% include "_logo.html" %}
-  <a class="back" href="{{ url_for('public.home') }}">{{ icon('arrow-left', 15) }} Back to Homepage</a>
-</header>
-<main class="auth-main">
-  <div style="display:grid;justify-items:center;width:100%">
-    <div class="card auth-card {% block card_class %}{% endblock %}">
-      <nav class="seg" aria-label="Account">
-        <a href="{{ url_for('auth.login') }}" class="{{ 'active' if ep == 'auth.login' }}">Sign In</a>
-        <a href="{{ url_for('auth.register') }}" class="{{ 'active' if ep == 'auth.register' }}">Register Account</a>
-        <a href="{{ url_for('auth.forgot_password') }}" class="{{ 'active' if ep in ('auth.forgot_password','auth.reset_password') }}">Reset Password</a>
-      </nav>
-      {{ flashes() }}
-      {% block content %}{% endblock %}
-    </div>
-    <p class="auth-note"><span>{{ icon('shield', 14) }} Protected by encrypted sessions and account lockout</span><br>Do not share your password with any clearance agent or representative.</p>
-    {% block after %}{% endblock %}
+<div class="auth-split">
+  <aside class="auth-side" aria-hidden="true">
+    {% set logo_sub = institution %}{% set logo_class = 'on-dark' %}{% include "_logo.html" %}
+    <div class="auth-arch"><img src="{{ url_for('static', filename='img/campus.jpg') }}" alt=""></div>
+    <div class="auth-chip"><span class="pi">{{ icon('shield-check', 17) }}</span><div><b>{% block chip_title %}One form, every office{% endblock %}</b><span>{% block chip_sub %}Track each sign-off live.{% endblock %}</span></div></div>
+    <p class="auth-quote">{% block quote %}“I cleared from my hostel room in two days. I never stood in a single queue.”{% endblock %}<span>{% block quote_by %}Final-year student, {{ current_session }}{% endblock %}</span></p>
+  </aside>
+  <div class="auth-pane">
+    <header class="auth-top">
+      <span class="auth-top-logo">{% set logo_sub = 'Student Clearance Portal' %}{% set logo_class = '' %}{% include "_logo.html" %}</span>
+      <a class="back" href="{{ url_for('public.home') }}">{{ icon('arrow-left', 15) }} Back to homepage</a>
+    </header>
+    <main class="auth-main">
+      <div style="display:grid;justify-items:center;width:100%">
+        <div class="card auth-card {% block card_class %}{% endblock %}">
+          <nav class="seg" aria-label="Account">
+            <a href="{{ url_for('auth.login') }}" class="{{ 'active' if ep == 'auth.login' }}">Sign In</a>
+            <a href="{{ url_for('auth.register') }}" class="{{ 'active' if ep == 'auth.register' }}">Register Account</a>
+            <a href="{{ url_for('auth.forgot_password') }}" class="{{ 'active' if ep in ('auth.forgot_password','auth.reset_password') }}">Reset Password</a>
+          </nav>
+          {{ flashes() }}
+          {% block content %}{% endblock %}
+        </div>
+        <p class="auth-note"><span>{{ icon('shield', 14) }} Protected by encrypted sessions and account lockout</span><br>Never share your password with a clearance agent or representative.</p>
+        {% block after %}{% endblock %}
+      </div>
+    </main>
   </div>
-</main>
-<footer class="appfoot"><div class="appfoot-in" style="justify-content:center">{{ product }} Clearance System · {{ institution }} · Directorate of Information &amp; Communication Technology</div></footer>
+</div>
 {% endblock %}

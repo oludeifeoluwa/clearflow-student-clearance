@@ -1,63 +1,229 @@
-{% extends "layout_public.html" %}
-{% block title %}Fast, transparent, paperless clearance{% endblock %}
-{% block content %}
-<section class="hero">
-  <span class="live-pill">{{ icon('clock', 14) }} {{ current_session }} clearance portal is live</span>
-  <h1>Fast, Transparent, and Paperless Student Clearance</h1>
-  <p class="lede">Say goodbye to physical queues across departments. Submit your documents online, track every office's sign-off in real time, and download your verified clearance certificate the moment you're cleared.</p>
-  <div class="actions">
-    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">{{ icon('graduation', 17) }} Access Clearance Portal</a>
-    <a class="btn btn-lg" href="{{ url_for('auth.register') }}">{{ icon('id-card', 17) }} Activate My Account</a>
+{% extends "base.html" %}
+{% block title %}Clearance without the queue{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/landing.css') }}">{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+{% from "macros.html" import flashes with context %}
+
+{# ================================================================ NAV #}
+<header class="lnav" id="lnav">
+  <div class="wrap">
+    {% set logo_sub = institution %}{% include "_logo.html" %}
+    <nav class="lnav-links" aria-label="Site">
+      <a href="#how">How it works</a><a href="#offices">Offices</a><a href="#schedule">Schedule</a><a href="#verify">Verify a certificate</a>
+    </nav>
+    <div class="lnav-cta">
+      <a class="btn btn-glass" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn btn-lime hide-sm" href="{{ url_for('auth.register') }}">Start clearance {{ icon('arrow-right', 15) }}</a>
+    </div>
   </div>
-  <div class="card stats-strip">
-    <div><b>{{ offices|length }} Units</b><span>Synchronised clearance</span></div>
-    <div><b>{{ sla_hours }}h SLA</b><span>Target office turnaround</span></div>
-    <div><b>100% Paperless</b><span>Upload once, routed everywhere</span></div>
-    <div><b>QR Sealed</b><span>Tamper-proof certificates</span></div>
+</header>
+
+{# ================================================================ HERO #}
+<section class="lhero">
+  <div class="wrap lhero-grid">
+    <div class="lhero-copy">
+      <span class="live"><b>LIVE</b> {{ current_session }} graduation clearance window is open</span>
+      <h1>
+        <span class="line"><span>{{ offices|length }} offices.</span></span>
+        <span class="line"><span class="muted-w">One form.</span></span>
+        <span class="line"><span class="hl">Zero queues.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14C60 6 160 3 297 10" pathLength="1"/></svg></span></span>
+      </h1>
+      <p class="lede">{{ product }} replaces the paper clearance form. Upload your receipts once, watch every office sign off in real time, and download a QR-sealed certificate the moment the last approval lands.</p>
+      <div class="ctas">
+        <a class="btn btn-lime" href="{{ url_for('auth.register') }}">Activate my account {{ icon('arrow-right', 16) }}</a>
+        <a class="btn btn-glass" style="--b:rgba(255,255,255,.06);--bd:rgba(255,255,255,.16);--c:#fff" href="{{ url_for('auth.login') }}">{{ icon('lock', 16) }} Officer &amp; admin sign in</a>
+      </div>
+      <div class="proof">
+        <div><b data-count="{{ offices|length }}">{{ offices|length }}</b><span>offices, one application</span></div>
+        <div><b><span data-count="{{ sla_hours }}">{{ sla_hours }}</span>h</b><span>office turnaround target</span></div>
+        <div><b>SHA-256</b><span>sealed certificates</span></div>
+      </div>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="arch-ring"></div>
+      <div class="arch"><img src="{{ url_for('static', filename='img/hero-graduate.jpg') }}" alt="" data-parallax="0.12" fetchpriority="high"></div>
+
+      <div class="float f-toast" id="hero-toast">
+        <span class="ti">{{ icon('check', 16) }}</span>
+        <div><b id="hero-toast-title">Bursary cleared you</b><span id="hero-toast-sub">Mrs. N. Eze · just now</span></div>
+      </div>
+
+      <div class="float f-progress" id="hero-demo">
+        <div class="fp-top"><span class="fp-title">Overall clearance</span><span class="fp-pct"><span id="hero-pct">0</span>%</span></div>
+        <div class="fp-bar"><span id="hero-bar"></span></div>
+        <div class="f-list">
+          {% for name in ['University Library', 'Bursary', 'Head of Department', 'Student Affairs', 'Academic Registry'] %}
+          <div class="f-row" data-office="{{ name }}"><span class="tick">{{ icon('check', 13) }}</span><span class="nm">{{ name }}</span><span class="st">Pending</span></div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="float f-cert">
+        <span class="qr"></span>
+        <div><b>Certificate sealed</b><span class="mono">2026-GRD-K7Q · 7f8a92e1…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      {% for _ in range(2) %}{% for o in offices %}
+        <span class="marquee-item">{{ icon(office_icon(o), 16) }} {{ o.name }}</span>
+      {% endfor %}{% endfor %}
+    </div>
   </div>
 </section>
 
-<section class="band" id="how"><div class="band-in">
-  <div class="band-head"><div class="eyebrow">Simple 3-step journey</div><h2>How clearance works for students</h2>
-    <p>Structured to guide you from registration to certificate download, with nothing to print and nowhere to queue.</p></div>
-  <div class="grid grid-3">
-    <div class="card step-card"><div class="n">1</div><h3>Activate &amp; confirm profile</h3><p>Register with your matriculation number. Your faculty, department and programme are pulled from the registry automatically.</p></div>
-    <div class="card step-card"><div class="n">2</div><h3>Upload required documents</h3><p>Attach receipts, result slips and library slips once. Each file is routed to the office that needs to check it.</p></div>
-    <div class="card step-card"><div class="n">3</div><h3>Instant certificate</h3><p>Follow approvals from your phone. When every mandatory office signs off, download a certificate sealed with a QR code.</p></div>
+{% with messages = get_flashed_messages() %}{% if messages %}<div class="wrap" style="margin-top:24px">{{ flashes() }}</div>{% endif %}{% endwith %}
+
+{# ================================================================ ROUTE #}
+<section class="lsec" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <div data-reveal><span class="kicker">How it flows</span><h2>Your file travels. <em>You don't.</em></h2></div>
+      <p class="sub" data-reveal style="--d:1">Submit once and your application is routed to every office automatically. Offices in the same stage review in parallel; the next stage opens the moment the last one signs.</p>
+    </div>
+
+    <div class="route" id="route" data-route>
+      <svg class="track" aria-hidden="true"></svg>
+      <div class="route-cols">
+        <div class="rcol"><h4>Stage 1 · parallel</h4>
+          {% for name, ic in [('University Library','book'),('Bursary','banknote'),('Head of Department','flask'),('Hostels & Sports','bed')] %}
+          <div class="rnode" style="transition-delay:{{ loop.index0 * 120 }}ms" data-step="{{ loop.index0 }}"><span class="ri">{{ icon(ic, 16) }}</span>{{ name }}<span class="rs">{{ icon('check', 12) }}</span></div>
+          {% endfor %}
+        </div>
+        <div class="rcol"><h4>Stage 2</h4>
+          <div class="rnode" style="transition-delay:500ms" data-step="4"><span class="ri">{{ icon('building', 16) }}</span>Faculty Officer<span class="rs">{{ icon('check', 12) }}</span></div>
+        </div>
+        <div class="rcol"><h4>Stage 3</h4>
+          <div class="rnode" style="transition-delay:650ms" data-step="5"><span class="ri">{{ icon('award', 16) }}</span>Academic Registry<span class="rs">{{ icon('check', 12) }}</span></div>
+        </div>
+        <div class="rcol"><h4>Result</h4>
+          <div class="rnode cert" style="transition-delay:800ms" data-step="6"><span class="ri">{{ icon('shield-check', 18) }}</span><span style="font-size:15px">Certificate issued</span><small>QR + HMAC-SHA256 seal</small></div>
+        </div>
+      </div>
+      <div class="route-foot">
+        <span>{{ icon('bell', 16) }} Notified after every decision</span>
+        <span>{{ icon('refresh', 16) }} Rejected? Fix and resubmit to that one office</span>
+        <span>{{ icon('clock', 16) }} Offices work to a {{ sla_hours }}-hour target</span>
+      </div>
+    </div>
   </div>
-</div></section>
-
-<section class="band alt" id="offices"><div class="band-in">
-  <div class="band-head"><div class="eyebrow">Mandatory clearance desks</div><h2>Connected clearance offices</h2>
-    <p>Every administrative unit reviews your file in one place, so there's no running between campus buildings.</p></div>
-  <div class="grid grid-3">
-    {% for o in offices %}
-    <div class="card office-card"><span class="unit-icon">{{ icon(office_icon(o), 19) }}</span>
-      <div><h3>{{ o.name }}</h3><p>{{ o.description|truncate(90) }}</p></div></div>
-    {% endfor %}
-  </div>
-</div></section>
-
-<section class="band" id="schedule"><div class="band-in">
-  <div class="band-head"><div class="eyebrow">Clearance schedule</div><h2>Open clearance windows</h2></div>
-  <div class="card"><div class="table-wrap"><table class="table">
-    <thead><tr><th>Clearance type</th><th class="hide-sm">Who can apply</th><th>Window</th><th>Status</th></tr></thead>
-    <tbody>{% for c in categories %}
-      <tr><td><div class="t-title">{{ c.name }}</div><div class="t-sub">{{ c.description|truncate(80) }}</div></td>
-        <td class="hide-sm small">{{ ('Levels ' ~ c.eligible_levels.replace(',', ', ')) if c.eligible_levels else 'All levels' }}</td>
-        <td class="stamp">{{ c.period_start|d }} – {{ c.period_end|d }}</td>
-        <td>{% if c.period_open %}<span class="badge b-approved">{{ icon('check-circle', 13) }}Open</span>{% else %}<span class="badge b-waiting">Closed</span>{% endif %}</td></tr>
-    {% endfor %}</tbody></table></div></div>
-</div></section>
-
-<section class="verify-band">
-  <div class="vb-ic">{{ icon('shield-check', 48) }}</div>
-  <h2>Public Certificate Verification</h2>
-  <p>Employers, scholarship boards and institutions can confirm any {{ product }} clearance certificate online. Scan its QR code, or enter the certificate number and verification code.</p>
-  <form class="verify-form" action="{{ url_for('public.verify') }}" method="get">
-    <input class="input mono" name="number" placeholder="Certificate no. (e.g. 2026-GRD-AB12CD) or seal hash" required aria-label="Certificate number or hash">
-    <input class="input mono code" name="code" placeholder="Code" aria-label="Verification code">
-    <button class="btn btn-accent" style="height:44px">Verify</button>
-  </form>
 </section>
+
+{# ================================================================ STUDENTS #}
+<section class="lsec" style="padding-top:20px">
+  <div class="wrap split-feature">
+    <div class="photo-card" data-reveal="scale">
+      <img src="{{ url_for('static', filename='img/students-balcony.jpg') }}" alt="Students talking on a campus balcony" loading="lazy">
+      <div class="photo-chip"><span class="pi">{{ icon('bell', 17) }}</span><div><b>Library cleared you</b><span>Checked from a phone, between lectures.</span></div></div>
+    </div>
+    <div>
+      <div data-reveal><span class="kicker">For students</span><h2>Clearance that fits between lectures.</h2>
+        <p class="sub">No more chasing signatures across campus. Everything happens on your phone, with a clear reason whenever something needs fixing.</p></div>
+      <div class="feature-list">
+        <div class="feature" data-reveal style="--d:1"><span class="fi">{{ icon('id-card', 20) }}</span><div><h3>Registry-verified in seconds</h3><p>Activate with your matric number. Faculty, department and programme are filled in for you.</p></div></div>
+        <div class="feature" data-reveal style="--d:2"><span class="fi">{{ icon('upload', 20) }}</span><div><h3>Upload once, routed everywhere</h3><p>Receipts go to the Bursary, slips to the Library, automatically. PDF, JPG or PNG up to 5 MB.</p></div></div>
+        <div class="feature" data-reveal style="--d:3"><span class="fi">{{ icon('refresh', 20) }}</span><div><h3>Fix one thing, not everything</h3><p>If an office asks for a re-upload, you resubmit to that office only. Everyone else's approval stands.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ================================================================ LIBRARY BAND #}
+<section class="band-photo">
+  <img src="{{ url_for('static', filename='img/library.jpg') }}" alt="" loading="lazy" data-parallax="0.18">
+  <div class="wrap">
+    <blockquote data-reveal>No more paper trails between the library, the bursary and the registry. <em>Just one link that says “cleared”.</em></blockquote>
+    <div class="band-stats">
+      <div data-reveal style="--d:1"><b data-count="{{ offices|length }}">{{ offices|length }}</b><span>clearance offices connected</span></div>
+      <div data-reveal style="--d:2"><b data-count="{{ categories|length }}">{{ categories|length }}</b><span>clearance types: graduation, transfer, withdrawal</span></div>
+      <div data-reveal style="--d:3"><b>0</b><span>paper forms to print or carry</span></div>
+      <div data-reveal style="--d:4"><b>24/7</b><span>live status, on any device</span></div>
+    </div>
+  </div>
+</section>
+
+{# ================================================================ OFFICES #}
+<section class="lsec" id="offices">
+  <div class="wrap">
+    <div class="sec-head">
+      <div data-reveal><span class="kicker">Connected desks</span><h2>Every office, <em>one inbox.</em></h2></div>
+      <p class="sub" data-reveal style="--d:1">Each desk sees only the students it's responsible for, reviews your documents, and records its decision with a name and a timestamp.</p>
+    </div>
+    <div class="bento">
+      {% for o in offices %}
+      <div class="office-tile {{ 'wide' if loop.index in (1, 8) }}" data-reveal style="--d:{{ loop.index0 % 4 }}" tabindex="0">
+        <span class="ot-n">{{ '%02d'|format(loop.index) }}</span>
+        <span class="ot-i">{{ icon(office_icon(o), 20) }}</span>
+        <h3>{{ o.name }}</h3>
+        <p>{{ o.description }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ================================================================ SCHEDULE #}
+<section class="lsec" id="schedule" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><div data-reveal><span class="kicker">Clearance windows</span><h2>Know your deadline.</h2></div></div>
+    <div class="sched">
+      {% for c in categories %}
+      {% set total = ((c.period_end - c.period_start).days if c.period_start and c.period_end else 0) %}
+      {% set gone = ((now.date() - c.period_start).days if c.period_start else 0) %}
+      {% set pct = [[(100 * gone / total) if total else 0, 0]|max, 100]|min %}
+      <div class="sched-row" data-reveal style="--d:{{ loop.index0 }}">
+        <div><h3>{{ c.name }}</h3><p>{{ ('Levels ' ~ c.eligible_levels.replace(',', ', ')) if c.eligible_levels else 'All levels' }}</p></div>
+        <div>{% if c.period_open %}<span class="badge b-approved">{{ icon('check-circle', 13) }}Open now</span>{% else %}<span class="badge b-waiting">Closed</span>{% endif %}</div>
+        <div><div class="sched-bar"><span style="width:{{ pct|round }}%"></span></div><div class="sched-dates"><span>{{ c.period_start|d }}</span><span>{{ c.period_end|d }}</span></div></div>
+        <a class="btn btn-sm" href="{{ url_for('auth.register') }}">Apply {{ icon('arrow-right', 14) }}</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ================================================================ VERIFY #}
+<section class="lverify" id="verify">
+  <div class="lverify-in">
+    <div data-reveal>
+      <span class="kicker">For employers &amp; institutions</span>
+      <h2>Is this certificate real? Find out in a second.</h2>
+      <p>Every certificate carries a QR code and a tamper-proof seal. Scan it, paste the seal, or enter the certificate number with its verification code.</p>
+      <form class="vform" action="{{ url_for('public.verify') }}" method="get">
+        <div class="vform-row">
+          <input class="input" name="number" placeholder="Certificate no. or seal hash" required aria-label="Certificate number or seal hash">
+          <input class="input" name="code" placeholder="Code" aria-label="Verification code">
+          <button class="btn btn-lime">{{ icon('shield-check', 16) }} Verify</button>
+        </div>
+      </form>
+    </div>
+    <div class="scanner" data-reveal="scale" aria-hidden="true">
+      <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+      <div class="qrbig">{{ demo_qr|safe }}</div>
+      <span class="beam"></span>
+      <span class="verdict">{{ icon('check-circle', 15) }} Valid · seal verified</span>
+    </div>
+  </div>
+</section>
+
+{# ================================================================ CTA + FOOTER #}
+<section class="lcta">
+  <div data-reveal><span class="kicker">{{ current_session }} session</span>
+    <h2>Your last walk across campus should be to collect your certificate.</h2>
+    <p>Activate your account with your matric number and start clearance in under ten minutes.</p>
+    <div class="actions"><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Start my clearance {{ icon('arrow-right', 16) }}</a><a class="btn" href="{{ url_for('auth.login') }}">I already have an account</a></div></div>
+</section>
+<footer class="lfoot">
+  <div class="wrap">
+    <div>{% set logo_sub = 'Student Clearance Portal' %}{% include "_logo.html" %}<p class="tag-line">The paperless clearance system for {{ institution }}. {{ institution_motto }}.</p></div>
+    <div><h4>Students</h4><a href="{{ url_for('auth.register') }}">Activate account</a><a href="{{ url_for('auth.login') }}">Sign in</a><a href="{{ url_for('auth.forgot_password') }}">Reset password</a></div>
+    <div><h4>Staff</h4><a href="{{ url_for('auth.login') }}">Clearance officers</a><a href="{{ url_for('auth.login') }}">Administration</a></div>
+    <div><h4>Public</h4><a href="{{ url_for('public.verify') }}">Verify a certificate</a><a href="mailto:{{ support_email }}">Contact the clearance desk</a></div>
+  </div>
+  <div class="lfoot-bottom"><div class="wrap"><span>© {{ now.year }} {{ institution }} · Directorate of ICT</span><span>Photography from <a href="https://unsplash.com" rel="noopener">Unsplash</a></span></div></div>
+</footer>
 {% endblock %}

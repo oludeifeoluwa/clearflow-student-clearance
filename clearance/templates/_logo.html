@@ -1,4 +1,4 @@
-<a class="logo" href="{{ url_for('public.home') }}" aria-label="{{ product }} home">
-  <span class="logo-mark">{{ icon('shield-check', 19) }}</span>
-  <span><div class="logo-name">{{ product }}</div><div class="logo-sub">{{ logo_sub|default('Student Clearance Portal') }}</div></span>
+<a class="logo {{ logo_class|default('') }}" href="{{ url_for('public.home') }}" aria-label="{{ product }} home">
+  {% include "_mark.html" %}
+  <span><div class="logo-name">{{ product[:-4] if product.endswith('Flow') else product }}<span class="logo-flow">{{ 'Flow' if product.endswith('Flow') }}</span></div><div class="logo-sub">{{ logo_sub|default('Student Clearance Portal') }}</div></span>
 </a>

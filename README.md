@@ -71,3 +71,7 @@ Serve the app behind HTTPS with a WSGI server, for example `waitress-serve --por
 ```bash
 python -m pytest -q
 ```
+
+## Credits
+
+Photography from [Unsplash](https://unsplash.com) (Unsplash License): graduate portrait, students on a campus balcony, university library and campus building, stored in `clearance/static/img/`.

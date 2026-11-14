@@ -1,74 +1,99 @@
 {% extends "base.html" %}
 {% from "macros.html" import flashes with context %}
 {% set ep = request.endpoint or '' %}
-{% macro nav(endpoint, label, ic, match=None, count=0) -%}
-  <a href="{{ url_for(endpoint) }}" class="{{ 'active' if (match and ep.startswith(match)) or ep == endpoint }}">{{ icon(ic, 17) }}<span>{{ label }}</span>{% if count %}<span class="count">{{ count }}</span>{% endif %}</a>
+{% macro nav(endpoint, label, ic, match=None, count=0, kwargs={}) -%}
+  <a href="{{ url_for(endpoint, **kwargs) }}" class="side-link {{ 'active' if (match and ep.startswith(match)) or ep == endpoint }}">{{ icon(ic, 18) }}<span>{{ label }}</span>{% if count %}<span class="count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
+{% block body_class %}app-body{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/shell.css') }}">{% endblock %}
 {% block body %}
 {% set role = g.user.role %}
-{% set logo_sub = {'student': 'Student Clearance Portal', 'officer': 'Institutional Clearance Hub', 'admin': 'Admin & Configuration Console'}[role] %}
-<header class="appbar">
-  <div class="appbar-in">
-    <button class="icon-btn menu-toggle" data-menu aria-label="Open menu">{{ icon('menu') }}</button>
-    {% include "_logo.html" %}
-    <nav class="topnav" aria-label="Main">
+{% set logo_sub = {'student': 'Student Portal', 'officer': 'Officer Workspace', 'admin': 'Administration'}[role] %}
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="side-top">{% include "_logo.html" %}</div>
+
+    <nav class="side-nav">
       {% if role == 'student' %}
         {% set latest = g.user.student.requests[0] if g.user.student and g.user.student.requests else None %}
+        <div class="side-label">Overview</div>
         {{ nav('student.dashboard', 'Dashboard', 'grid') }}
-        <a href="{{ url_for('student.applications') }}" class="{{ 'active' if ep.startswith('student.') and ep not in ('student.dashboard','student.profile','student.certificate') }}">{{ icon('clipboard', 17) }}<span>Application Form</span></a>
         {{ nav('account.notifications', 'Notifications', 'bell', count=unread_count) }}
-        {% if latest and latest.status == 'completed' %}<a href="{{ url_for('student.certificate', ref=latest.reference) }}" class="{{ 'active' if ep == 'student.certificate' }}">{{ icon('award', 17) }}<span>Certificate</span></a>{% endif %}
+        <div class="side-label">Clearance</div>
+        <a href="{{ url_for('student.applications') }}" class="side-link {{ 'active' if ep.startswith('student.') and ep not in ('student.dashboard','student.profile','student.certificate') }}">{{ icon('clipboard', 18) }}<span>My applications</span></a>
+        {% if latest and latest.reference and latest.status not in ('draft',) %}<a href="{{ url_for('student.documents', ref=latest.reference) }}" class="side-link">{{ icon('folder', 18) }}<span>Documents</span></a>{% endif %}
+        {% if latest and latest.status == 'completed' %}<a href="{{ url_for('student.certificate', ref=latest.reference) }}" class="side-link {{ 'active' if ep == 'student.certificate' }}">{{ icon('award', 18) }}<span>Certificate</span></a>{% endif %}
+        <div class="side-label">Account</div>
+        {{ nav('student.profile', 'Profile', 'user') }}
+        {{ nav('account.change_password', 'Security', 'key') }}
       {% elif role == 'officer' %}
-        {{ nav('officer.dashboard', 'Officer Queue', 'users', 'officer.review') }}
-        {{ nav('officer.queue', 'All Records', 'inbox') }}
-        {{ nav('officer.history', 'My Decisions', 'history') }}
+        <div class="side-label">{{ g.user.office.name if g.user.office else 'Workspace' }}</div>
+        {{ nav('officer.dashboard', 'Review queue', 'inbox', 'officer.review') }}
+        {{ nav('officer.queue', 'All records', 'layers') }}
+        {{ nav('officer.history', 'My decisions', 'history') }}
+        {{ nav('account.notifications', 'Notifications', 'bell', count=unread_count) }}
+        <div class="side-label">Account</div>
+        {{ nav('account.change_password', 'Security', 'key') }}
       {% else %}
-        {{ nav('admin.dashboard', 'Admin Console', 'shield') }}
+        <div class="side-label">Monitor</div>
+        {{ nav('admin.dashboard', 'Overview', 'grid') }}
         {{ nav('admin.applications', 'Applications', 'file', 'admin.application') }}
         {{ nav('admin.reports', 'Reports', 'chart') }}
-        {% set manage = ['admin.user','admin.registry','admin.structure','admin.offices','admin.categor','admin.announcements'] %}
-        <details class="navdrop {{ 'active' if manage|select('in', ep)|list or ep.startswith('admin.user') or ep.startswith('admin.categor') }}">
-          <summary>{{ icon('settings', 17) }}<span>Manage</span>{{ icon('chevron-down', 14) }}</summary>
-          <div class="menu">
-            {{ nav('admin.users', 'Users & officers', 'users', 'admin.user') }}
-            {{ nav('admin.registry', 'Student registry', 'book') }}
-            {{ nav('admin.structure', 'Faculties & departments', 'building') }}
-            {{ nav('admin.offices', 'Clearance units', 'layers') }}
-            {{ nav('admin.categories', 'Categories & workflow', 'workflow', 'admin.categor') }}
-            {{ nav('admin.announcements', 'Announcements', 'megaphone') }}
-            {{ nav('admin.audit_log', 'Audit log', 'log') }}
-            {{ nav('admin.settings', 'Settings & backup', 'database') }}
-          </div>
-        </details>
+        {{ nav('admin.audit_log', 'Audit log', 'log') }}
+        <div class="side-label">Manage</div>
+        {{ nav('admin.users', 'Users & officers', 'users', 'admin.user') }}
+        {{ nav('admin.registry', 'Student registry', 'book') }}
+        {{ nav('admin.structure', 'Faculties', 'building') }}
+        {{ nav('admin.offices', 'Clearance offices', 'layers') }}
+        {{ nav('admin.categories', 'Workflow', 'workflow', 'admin.categor') }}
+        {{ nav('admin.announcements', 'Announcements', 'megaphone') }}
+        <div class="side-label">System</div>
+        {{ nav('admin.settings', 'Settings & backup', 'settings') }}
+        {{ nav('account.notifications', 'Notifications', 'bell', count=unread_count) }}
       {% endif %}
     </nav>
-    <div class="appbar-right">
-      {% if role == 'student' %}<span class="session-pill">Session {{ current_session }} Active</span>
-      {% elif role == 'officer' %}<span class="session-pill plain">{{ icon('id-card', 14) }} Authorized Clearance Officer</span>
-      {% else %}<span class="session-pill plain">{{ icon('shield', 14) }} Super Administrator</span>{% endif %}
-      <a class="icon-btn" href="{{ url_for('account.notifications') }}" aria-label="Notifications ({{ unread_count }} unread)">{{ icon('bell') }}{% if unread_count %}<span class="dot"></span>{% endif %}</a>
-      <details class="me-menu">
-        <summary class="me">
+
+    <div class="side-foot">
+      <div class="side-session"><span class="dot"></span><div><b>{{ current_session }} session</b><span>{{ 'Clearance window open' if role == 'student' else institution }}</span></div></div>
+      <details class="me-menu up">
+        <summary class="side-user">
           <span class="avatar {{ 'solid' if role != 'student' }}">{{ g.user.initials }}</span>
-          <span class="who"><div class="me-name">{{ g.user.full_name }}</div>
-            <div class="me-sub">{% if g.user.student %}{{ g.user.student.matric_no }}{% else %}<span style="font-family:var(--font-body)">{{ g.user.position or role|title }}</span>{% endif %}</div></span>
+          <span class="who"><b>{{ g.user.full_name }}</b><span>{% if g.user.student %}{{ g.user.student.matric_no }}{% else %}{{ g.user.position or role|title }}{% endif %}</span></span>
+          {{ icon('chevron-down', 15) }}
         </summary>
         <div class="menu">
-          {% if role == 'student' %}<a href="{{ url_for('student.profile') }}">{{ icon('user', 16) }} My profile</a>{% endif %}
-          <a href="{{ url_for('account.notifications') }}">{{ icon('bell', 16) }} Notifications</a>
+          {% if role == 'student' %}<a href="{{ url_for('student.profile') }}">{{ icon('user', 16) }} Profile</a>{% endif %}
           <a href="{{ url_for('account.change_password') }}">{{ icon('key', 16) }} Change password</a>
           <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf_field() }}<button type="submit">{{ icon('logout', 16) }} Sign out</button></form>
         </div>
       </details>
     </div>
+  </aside>
+  <div class="scrim" data-menu></div>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-menu aria-label="Open menu">{{ icon('menu') }}</button>
+      <div class="topbar-title">{% block topbar_title %}{{ self.title() }}{% endblock %}</div>
+      {% if role in ('officer', 'admin') %}
+      <form class="top-search" method="get" action="{{ url_for('officer.queue') if role == 'officer' else url_for('admin.applications') }}" role="search">
+        {{ icon('search', 16) }}<input name="q" placeholder="Search students, matric numbers, references…" aria-label="Search" value="{{ request.args.get('q', '') if ep in ('officer.queue', 'admin.applications') }}">
+        <kbd>/</kbd>
+      </form>
+      {% endif %}
+      <div class="topbar-right">
+        <a class="icon-btn" href="{{ url_for('account.notifications') }}" aria-label="Notifications ({{ unread_count }} unread)">{{ icon('bell') }}{% if unread_count %}<span class="dot"></span>{% endif %}</a>
+        <span class="topbar-avatar avatar {{ 'solid' if role != 'student' }}" title="{{ g.user.full_name }}">{{ g.user.initials }}</span>
+      </div>
+    </header>
+    <main class="page {% block page_class %}{% endblock %}" id="main">
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="appfoot"><div class="appfoot-in">
+      <span>{% block foot_left %}{{ product }} · {{ institution }}{% endblock %}</span>
+      <span>Session {{ current_session }}</span>
+    </div></footer>
   </div>
-</header>
-<main class="page {% block page_class %}{% endblock %}" id="main">
-  {{ flashes() }}
-  {% block content %}{% endblock %}
-</main>
-<footer class="appfoot"><div class="appfoot-in">
-  <span>{% block foot_left %}{{ icon('shield-check', 15) }} {{ product }} Secure Academic Information System · {{ institution }}{% endblock %}</span>
-  <span>Clearance Session {{ current_session }}</span>
-</div></footer>
+</div>
 {% endblock %}

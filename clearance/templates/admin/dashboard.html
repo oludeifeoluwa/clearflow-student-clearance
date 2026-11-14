@@ -2,23 +2,21 @@
 {% block title %}Admin console{% endblock %}
 {% block foot_left %}{{ icon('shield', 15) }} {{ product }} Institutional Administration Console · Role-based Security &amp; Governance Engine{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div><div class="eyebrow">Institution control center <span class="sep"></span> <b>Session {{ current_session }}</b></div>
-    <h1 style="margin-top:8px">Clearance Administration &amp; Workflow Management</h1>
-    <p>Configure clearance periods, assign officers to institutional desks, set mandatory approval rules and audit system activity.</p></div>
-  <div class="actions"><a class="btn" href="{{ url_for('admin.export_csv') }}">{{ icon('download', 15) }} Export Clearance Report</a>
-    <a class="btn btn-primary" href="{{ url_for('admin.offices') }}">{{ icon('plus', 15) }} Configure New Unit</a></div>
+<div class="dash-head">
+  <div><h1>Overview</h1><p>Clearance activity across {{ institution }} for the {{ current_session }} session.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('admin.export_csv') }}">{{ icon('download', 15) }} Export report</a>
+    <a class="btn btn-primary" href="{{ url_for('admin.user_new') }}">{{ icon('plus', 15) }} New user</a></div>
 </div>
 
 {% set rate = ((100 * stats.completed / stats.submitted) if stats.submitted else 0) %}
-<div class="grid grid-4">
-  <a class="card stat" href="{{ url_for('admin.users', role='student') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Registered Students</div><div class="stat-value">{{ stats.students }}</div><div class="stat-note">{{ stats.submitted }} applications submitted</div></div><span class="stat-icon">{{ icon('users', 19) }}</span></a>
-  <a class="card stat" href="{{ url_for('admin.applications', status='completed') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Clearance Completed</div><div class="stat-value">{{ stats.completed }}</div><div class="stat-note ok">{{ '%.1f'|format(rate) }}% completion rate</div></div><span class="stat-icon">{{ icon('check-circle', 19) }}</span></a>
-  <a class="card stat" href="{{ url_for('admin.applications', status='in_progress') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Under Unit Review</div><div class="stat-value warn">{{ stats.in_progress }}</div><div class="stat-note">Across {{ offices|selectattr('in_workflow')|list|length }} active desks</div></div><span class="stat-icon warn">{{ icon('clipboard', 19) }}</span></a>
-  <a class="card stat" href="{{ url_for('admin.applications', status='action_required') }}" style="color:inherit;text-decoration:none"><div><div class="stat-label">Action Required / Flagged</div><div class="stat-value bad">{{ stats.action_required }}</div><div class="stat-note bad">Rejected or re-upload requested</div></div><span class="stat-icon bad">{{ icon('flag', 19) }}</span></a>
+<div class="kpis">
+  <a class="card kpi" href="{{ url_for('admin.users', role='student') }}" style="color:inherit;text-decoration:none"><div class="kpi-top"><span class="kpi-label">Registered students</span><span class="kpi-ic">{{ icon('users', 17) }}</span></div><div class="kpi-value">{{ stats.students }}</div><div class="kpi-foot">{{ stats.submitted }} applications submitted</div></a>
+  <a class="card kpi" href="{{ url_for('admin.applications', status='completed') }}" style="color:inherit;text-decoration:none"><div class="kpi-top"><span class="kpi-label">Cleared</span><span class="kpi-ic">{{ icon('check-circle', 17) }}</span></div><div class="kpi-value">{{ stats.completed }}</div><div class="bar ok"><span style="width:{{ rate }}%"></span></div><div class="kpi-foot">{{ '%.0f'|format(rate) }}% completion rate</div></a>
+  <a class="card kpi" href="{{ url_for('admin.applications', status='in_progress') }}" style="color:inherit;text-decoration:none"><div class="kpi-top"><span class="kpi-label">Under review</span><span class="kpi-ic warn">{{ icon('hourglass', 17) }}</span></div><div class="kpi-value">{{ stats.in_progress }}</div><div class="kpi-foot">across {{ offices|selectattr('in_workflow')|list|length }} active offices</div></a>
+  <a class="card kpi" href="{{ url_for('admin.applications', status='action_required') }}" style="color:inherit;text-decoration:none"><div class="kpi-top"><span class="kpi-label">Action required</span><span class="kpi-ic bad">{{ icon('flag', 17) }}</span></div><div class="kpi-value">{{ stats.action_required }}</div><div class="kpi-foot">rejected or re-upload requested</div></a>
 </div>
 
-<section class="card card-pad" style="margin-top:22px">
+<section class="card card-pad">
   <div class="row-between wrap" style="padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:20px">
     <div><h2>Active Clearance Session &amp; Regulatory Rules</h2><p class="small muted" style="margin-top:3px">Submission window, turnaround SLA and certificate release policy.</p></div>
     {% if window %}<span class="session-pill">Window {{ 'Open' if window.period_open else 'Closed' }}: {{ window.period_start|d }} – {{ window.period_end|d }}</span>{% endif %}

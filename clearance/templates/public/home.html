@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Clearance without the queue{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('css/landing.css') }}">{% endblock %}
+{% block head %}<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('css/landing.css') }}">{% endblock %}
 {% block body_class %}landing{% endblock %}
 {% block body %}
 {% from "macros.html" import flashes with context %}
@@ -10,69 +11,65 @@
   <div class="wrap">
     {% set logo_sub = institution %}{% include "_logo.html" %}
     <nav class="lnav-links" aria-label="Site">
-      <a href="#how">How it works</a><a href="#offices">Offices</a><a href="#schedule">Schedule</a><a href="#verify">Verify a certificate</a>
+      <a href="#how">How it works</a><a href="#offices">Offices</a><a href="#schedule">Dates</a><a href="#verify">Verify a certificate</a>
     </nav>
     <div class="lnav-cta">
-      <a class="btn btn-glass" href="{{ url_for('auth.login') }}">Sign in</a>
-      <a class="btn btn-lime hide-sm" href="{{ url_for('auth.register') }}">Start clearance {{ icon('arrow-right', 15) }}</a>
+      <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn btn-primary hide-sm" href="{{ url_for('auth.register') }}">Start clearance</a>
     </div>
   </div>
 </header>
 
 {# ================================================================ HERO #}
+{% set grad = categories|selectattr('code', 'equalto', 'GRD')|first or categories|first %}
 <section class="lhero">
+  <div class="masthead"><div class="wrap">
+    <span>{{ institution }} · Office of the Academic Registry</span>
+    <span class="hide-sm">Notice: {{ current_session }} clearance</span>
+    {% if grad and grad.period_end %}<span>Graduation clearance closes {{ grad.period_end.strftime('%d %B %Y') }}</span>{% endif %}
+  </div></div>
+
   <div class="wrap lhero-grid">
     <div class="lhero-copy">
-      <span class="live"><b>LIVE</b> {{ current_session }} graduation clearance window is open</span>
-      <h1>
-        <span class="line"><span>{{ offices|length }} offices.</span></span>
-        <span class="line"><span class="muted-w">One form.</span></span>
-        <span class="line"><span class="hl">Zero queues.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14C60 6 160 3 297 10" pathLength="1"/></svg></span></span>
-      </h1>
-      <p class="lede">{{ product }} replaces the paper clearance form. Upload your receipts once, watch every office sign off in real time, and download a QR-sealed certificate the moment the last approval lands.</p>
+      <p class="overline">For final-year, transferring and withdrawing students</p>
+      <h1>Get cleared for graduation <em>without</em> walking from office to office.</h1>
+      <p class="lede">Your clearance form now lives online. Apply once, upload your receipts and slips, and the Library, Bursary, your Head of Department and every other office sign off here. When the last one does, your certificate is ready to print.</p>
       <div class="ctas">
-        <a class="btn btn-lime" href="{{ url_for('auth.register') }}">Activate my account {{ icon('arrow-right', 16) }}</a>
-        <a class="btn btn-glass" style="--b:rgba(255,255,255,.06);--bd:rgba(255,255,255,.16);--c:#fff" href="{{ url_for('auth.login') }}">{{ icon('lock', 16) }} Officer &amp; admin sign in</a>
+        <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Activate your account</a>
+        <a class="btn btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>
       </div>
-      <div class="proof">
-        <div><b data-count="{{ offices|length }}">{{ offices|length }}</b><span>offices, one application</span></div>
-        <div><b><span data-count="{{ sla_hours }}">{{ sla_hours }}</span>h</b><span>office turnaround target</span></div>
-        <div><b>SHA-256</b><span>sealed certificates</span></div>
-      </div>
+      <p class="aside-note">Staff and clearance officers sign in with their institutional email.</p>
+
+      {% if grad %}
+      {% set days_left = (grad.period_end - now.date()).days if grad.period_end else None %}
+      <dl class="dates">
+        <div><dt>Window opened</dt><dd>{{ grad.period_start.strftime('%d %b %Y') if grad.period_start else '—' }}</dd></div>
+        <div><dt>Closes</dt><dd>{{ grad.period_end.strftime('%d %b %Y') if grad.period_end else '—' }}</dd></div>
+        <div><dt>Time left</dt><dd>{% if days_left is not none and days_left >= 0 %}{{ days_left }} day{{ 's' if days_left != 1 }}{% else %}Closed{% endif %}</dd></div>
+        <div><dt>Offices</dt><dd>{{ offices|length }}</dd></div>
+      </dl>
+      {% endif %}
     </div>
 
-    <div class="stage" aria-hidden="true">
-      <div class="arch-ring"></div>
-      <div class="arch"><img src="{{ url_for('static', filename='img/hero-graduate.jpg') }}" alt="" data-parallax="0.12" fetchpriority="high"></div>
+    <figure class="hero-figure">
+      <div class="photo"><img src="{{ asset('img/hero-graduate.jpg') }}" alt="A graduate in cap and gown" fetchpriority="high"></div>
+      <figcaption><span>Class of {{ current_session[-4:] }}</span><span>Photo: Unsplash</span></figcaption>
 
-      <div class="float f-toast" id="hero-toast">
-        <span class="ti">{{ icon('check', 16) }}</span>
-        <div><b id="hero-toast-title">Bursary cleared you</b><span id="hero-toast-sub">Mrs. N. Eze · just now</span></div>
-      </div>
-
-      <div class="float f-progress" id="hero-demo">
-        <div class="fp-top"><span class="fp-title">Overall clearance</span><span class="fp-pct"><span id="hero-pct">0</span>%</span></div>
-        <div class="fp-bar"><span id="hero-bar"></span></div>
-        <div class="f-list">
-          {% for name in ['University Library', 'Bursary', 'Head of Department', 'Student Affairs', 'Academic Registry'] %}
-          <div class="f-row" data-office="{{ name }}"><span class="tick">{{ icon('check', 13) }}</span><span class="nm">{{ name }}</span><span class="st">Pending</span></div>
-          {% endfor %}
+      <div class="slip" aria-label="Example clearance slip">
+        <div class="slip-head"><span>Clearance slip</span><span class="mono">CLR-GRD-2611-K7QPA</span></div>
+        {% for name, code, stamped in [('University Library','LIB',true),('Bursary','BUR',true),('Head of Department','HOD',true),('Academic Registry','REG',false)] %}
+        <div class="slip-row">
+          <span class="slip-office">{{ name }}</span>
+          {% if stamped %}<span class="stamp" style="--r:{{ [-7, 5, -3][loop.index0] }}deg;--i:{{ loop.index0 }}"><b>Cleared</b><small>{{ code }} · {{ now.strftime('%d %b %y')|upper }}</small></span>
+          {% else %}<span class="stamp-empty">Awaiting</span>{% endif %}
         </div>
+        {% endfor %}
       </div>
-
-      <div class="float f-cert">
-        <span class="qr"></span>
-        <div><b>Certificate sealed</b><span class="mono">2026-GRD-K7Q · 7f8a92e1…</span></div>
-      </div>
-    </div>
+    </figure>
   </div>
 
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      {% for _ in range(2) %}{% for o in offices %}
-        <span class="marquee-item">{{ icon(office_icon(o), 16) }} {{ o.name }}</span>
-      {% endfor %}{% endfor %}
-    </div>
+  <div class="wrap">
+    <p class="office-line"><span>Offices on {{ product }}:</span> {% for o in offices %}{{ o.name }}{{ ', ' if not loop.last else '.' }}{% endfor %}</p>
   </div>
 </section>
 

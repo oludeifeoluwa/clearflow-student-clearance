@@ -90,6 +90,12 @@
     role.addEventListener("change", sync); if (office) office.addEventListener("change", sync); sync();
   }
 
+  // "/" focuses the top-bar search
+  const topSearch = $(".top-search input");
+  if (topSearch) document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); topSearch.focus(); }
+  });
+
   // Print buttons
   $$("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
 

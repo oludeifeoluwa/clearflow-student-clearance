@@ -4,15 +4,16 @@
 {% block foot_left %}{{ icon('shield-check', 15) }} {{ product }} Officer Audit Terminal · All decision events are logged to the institutional audit register{% endblock %}
 {% block content %}
 {% set o = g.user.office %}
-<div class="page-head">
-  <div><div class="eyebrow">Unit queue <span class="sep"></span> <b>{{ o.name }}{% if g.user.scope_department %} · {{ g.user.scope_department.name }}{% elif g.user.scope_faculty %} · {{ g.user.scope_faculty.name }}{% endif %}</b></div>
-    <h1 style="margin-top:8px">Clearance Verification &amp; Audit Queue</h1>
-    <p>{{ o.description }} Review uploaded proof and record an official approval, rejection or re-upload request.</p></div>
-  <div class="row wrap" style="gap:10px">
-    <div class="card mini-stat"><div class="lbl">Pending Review</div><div class="val">{{ stats.pending }}</div></div>
-    <div class="card mini-stat"><div class="lbl">Approved Today</div><div class="val">{{ stats.approved_today }}</div></div>
-    <div class="card mini-stat"><div class="lbl">Past {{ sla }}h SLA</div><div class="val" style="color:{{ 'var(--bad)' if stats.overdue else 'inherit' }}">{{ stats.overdue }}</div></div>
-  </div>
+<div class="dash-head">
+  <div><h1>Review queue</h1>
+    <p>{{ o.name }}{% if g.user.scope_department %} · {{ g.user.scope_department.name }}{% elif g.user.scope_faculty %} · {{ g.user.scope_faculty.name }}{% endif %}. Review proof, then approve, reject with a reason, or request a re-upload.</p></div>
+  <div class="actions"><a class="btn" href="{{ url_for('officer.queue') }}">{{ icon('layers', 15) }} All records</a><a class="btn" href="{{ url_for('officer.history') }}">{{ icon('history', 15) }} My decisions</a></div>
+</div>
+<div class="kpis">
+  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Pending review</span><span class="kpi-ic warn">{{ icon('inbox', 17) }}</span></div><div class="kpi-value">{{ stats.pending }}</div><div class="kpi-foot">waiting for {{ o.name }}</div></div>
+  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Approved today</span><span class="kpi-ic">{{ icon('check-circle', 17) }}</span></div><div class="kpi-value">{{ stats.approved_today }}</div><div class="kpi-foot">signed by your office</div></div>
+  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Past {{ sla }}h SLA</span><span class="kpi-ic {{ 'bad' if stats.overdue else 'info' }}">{{ icon('clock', 17) }}</span></div><div class="kpi-value">{{ stats.overdue }}</div><div class="kpi-foot">{{ 'oldest first in the list below' if stats.overdue else 'all within target' }}</div></div>
+  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Sent back</span><span class="kpi-ic bad">{{ icon('flag', 17) }}</span></div><div class="kpi-value">{{ stats.flagged }}</div><div class="kpi-foot">awaiting student correction</div></div>
 </div>
 
 <div class="ws">

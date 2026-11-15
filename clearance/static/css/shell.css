@@ -97,7 +97,7 @@
   .app { grid-template-columns: 1fr; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: 272px; transform: translateX(-100%); transition: transform .3s var(--ease-out); box-shadow: var(--shadow-2); }
   .nav-open .sidebar { transform: none; }
-  .scrim { display: none; position: fixed; inset: 0; background: rgba(10, 20, 15, .35); z-index: 35; }
+  .scrim { display: none; position: fixed; inset: 0; background: rgba(20,10,30, .35); z-index: 35; }
   .nav-open .scrim { display: block; }
   .topbar { padding: 0 16px; }
   .menu-toggle { display: grid; }

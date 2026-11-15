@@ -11,7 +11,7 @@
     {{ field('matric_no', 'Matriculation number', form.get('matric_no'), errors=errors, hint='11 digits, as printed on your matric slip', required=true, attrs='autocomplete="off" inputmode="numeric" maxlength="11" placeholder="23010306033" style="font-family:var(--font-mono)"') }}
     {{ field('full_name', 'Full name', form.get('full_name'), errors=errors, required=true, attrs='autocomplete="name"') }}
   </div>
-  {{ field('email', 'Institutional email', form.get('email'), type='email', errors=errors, required=true, attrs='autocomplete="email" placeholder="you@student.crestfield.edu"') }}
+  {{ field('email', 'Institutional email', form.get('email'), type='email', errors=errors, required=true, attrs='autocomplete="email" placeholder="you@student.mtu.edu.ng"') }}
   {{ field('phone', 'Phone number', form.get('phone'), type='tel', errors=errors, attrs='autocomplete="tel"') }}
   {% if errors.get('department_id') %}
   <div class="field"><label for="department_id">Department</label>

@@ -1,4 +1,4 @@
-# Render Blueprint: ClearFlow student clearance system
+# Render Blueprint: MTU e-Clearance (Mountain Top University)
 # Deploy: https://dashboard.render.com/blueprint/new?repo=https://github.com/oludeifeoluwa/clearflow-student-clearance
 services:
   - type: web
@@ -29,7 +29,7 @@ services:
       - key: DEMO_MODE
         value: "1"   # shows the demo-accounts panel on the sign-in page; set to 0 for real use
       - key: INSTITUTION_NAME
-        value: Crestfield University
+        value: Mountain Top University
       # Optional real email delivery (leave unset to keep emails in the app only)
       - key: MAIL_SERVER
         sync: false

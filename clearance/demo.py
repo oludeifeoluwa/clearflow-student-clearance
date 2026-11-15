@@ -8,9 +8,9 @@ from .models import ClearanceDecision, ClearanceRequest
 from .seed import DEMO_PASSWORD
 
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
-OFFICERS = {"HOD": "hod.csc@crestfield.edu", "LIB": "library@crestfield.edu", "BUR": "bursary@crestfield.edu",
-            "SAD": "affairs@crestfield.edu", "HOS": "hostels@crestfield.edu", "SPT": "sports@crestfield.edu",
-            "FAC": "faculty.sci@crestfield.edu", "REG": "registry@crestfield.edu"}
+OFFICERS = {"HOD": "hod.csc@mtu.edu.ng", "LIB": "library@mtu.edu.ng", "BUR": "bursary@mtu.edu.ng",
+            "SAD": "affairs@mtu.edu.ng", "HOS": "hostels@mtu.edu.ng", "SPT": "sports@mtu.edu.ng",
+            "FAC": "faculty.sci@mtu.edu.ng", "REG": "registry@mtu.edu.ng"}
 
 
 def seed_activity(app):

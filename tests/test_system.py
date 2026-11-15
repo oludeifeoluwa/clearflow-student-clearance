@@ -67,8 +67,8 @@ def approve(client, req, office_code, officer_email, action="approve", comment="
 # ------------------------------------------------------------------ auth
 def test_login_with_matric_and_email(client):
     assert login(client, "21010306001").headers["Location"].endswith("/student/")
-    assert login(client, "admin@crestfield.edu").headers["Location"].endswith("/admin/")
-    assert login(client, "library@crestfield.edu").headers["Location"].endswith("/officer/")
+    assert login(client, "admin@mtu.edu.ng").headers["Location"].endswith("/admin/")
+    assert login(client, "library@mtu.edu.ng").headers["Location"].endswith("/officer/")
 
 
 def test_bad_password_and_lockout(client, app):
@@ -84,18 +84,18 @@ def test_registration_verified_against_registry(client):
     assert r.status_code == 422
     r = client.post("/register", data={**data, "matric_no": "21010306999", "email": "x@y.com"})
     assert r.status_code == 422 and b"registry" in r.data
-    r = client.post("/register", data={**data, "email": "fatima.bello@student.crestfield.edu"})
+    r = client.post("/register", data={**data, "email": "fatima.bello@student.mtu.edu.ng"})
     assert r.status_code == 302
     assert Student.query.filter_by(matric_no="21010306027").one().level == "400"
 
 
 def test_password_reset_token_is_single_use(client, app):
     from clearance.security import make_reset_token
-    user = User.query.filter_by(email="admin@crestfield.edu").one()
+    user = User.query.filter_by(email="admin@mtu.edu.ng").one()
     token = make_reset_token(user)
     r = client.post(f"/reset-password/{token}", data={"password": "newpass99", "confirm": "newpass99"})
     assert r.status_code == 302
-    assert login(client, "admin@crestfield.edu", "newpass99").status_code == 302
+    assert login(client, "admin@mtu.edu.ng", "newpass99").status_code == 302
     r = client.get(f"/reset-password/{token}")
     assert r.status_code == 302 and "/forgot-password" in r.headers["Location"]
 
@@ -106,7 +106,7 @@ def test_role_based_access(client):
     login(client, "21010306001")
     assert client.get("/admin/").status_code == 403
     assert client.get("/officer/").status_code == 403
-    login(client, "library@crestfield.edu")
+    login(client, "library@mtu.edu.ng")
     assert client.get("/student/").status_code == 403
     assert AuditLog.query.filter_by(action="access.denied").count() >= 1
 
@@ -145,9 +145,9 @@ def test_documents_private_to_owner_and_assigned_offices(client):
     doc = req.documents[0]
     login(client, "21010306014")  # another student
     assert client.get(f"/documents/{doc.id}").status_code == 403
-    login(client, "hod.eee@crestfield.edu")  # HOD of another department
+    login(client, "hod.eee@mtu.edu.ng")  # HOD of another department
     assert client.get(f"/documents/{doc.id}").status_code == 403
-    login(client, "hod.csc@crestfield.edu")
+    login(client, "hod.csc@mtu.edu.ng")
     assert client.get(f"/documents/{doc.id}").status_code == 200
 
 
@@ -160,14 +160,14 @@ def test_full_clearance_flow_issues_certificate(client):
 
     # Department-scoped officer from another department can't see it
     other = next(d for d in req.decisions if d.office.code == "HOD")
-    login(client, "hod.eee@crestfield.edu")
+    login(client, "hod.eee@mtu.edu.ng")
     assert client.get(f"/officer/review/{other.id}").status_code == 404
 
     # Rejection requires a reason
-    approve(client, req, "BUR", "bursary@crestfield.edu", "reject", "")
+    approve(client, req, "BUR", "bursary@mtu.edu.ng", "reject", "")
     db.session.refresh(req)
     assert next(d for d in req.decisions if d.office.code == "BUR").status == "pending"
-    approve(client, req, "BUR", "bursary@crestfield.edu", "reject", "2023/24 receipt missing")
+    approve(client, req, "BUR", "bursary@mtu.edu.ng", "reject", "2023/24 receipt missing")
     db.session.refresh(req)
     assert req.status == "action_required"
     assert Notification.query.filter(Notification.title.like("Bursary%")).count() == 1
@@ -179,22 +179,22 @@ def test_full_clearance_flow_issues_certificate(client):
     db.session.refresh(req)
     assert req.status == "in_progress" and bur.status == "pending"
 
-    for code, email in [("HOD", "hod.csc@crestfield.edu"), ("LIB", "library@crestfield.edu"),
-                        ("BUR", "bursary@crestfield.edu"), ("SAD", "affairs@crestfield.edu"),
-                        ("HOS", "hostels@crestfield.edu")]:
+    for code, email in [("HOD", "hod.csc@mtu.edu.ng"), ("LIB", "library@mtu.edu.ng"),
+                        ("BUR", "bursary@mtu.edu.ng"), ("SAD", "affairs@mtu.edu.ng"),
+                        ("HOS", "hostels@mtu.edu.ng")]:
         approve(client, req, code, email)
     db.session.refresh(req)
     # Sports is optional — stage 2 opens without it
     assert next(d for d in req.decisions if d.office.code == "FAC").status == "pending"
-    approve(client, req, "FAC", "faculty.sci@crestfield.edu")
-    approve(client, req, "REG", "registry@crestfield.edu")
+    approve(client, req, "FAC", "faculty.sci@mtu.edu.ng")
+    approve(client, req, "REG", "registry@mtu.edu.ng")
     db.session.refresh(req)
     assert req.status == "completed" and req.progress == 100
     cert = Certificate.query.one()
 
     # Decisions can't be changed afterwards
     hod = next(d for d in req.decisions if d.office.code == "HOD")
-    login(client, "hod.csc@crestfield.edu")
+    login(client, "hod.csc@mtu.edu.ng")
     client.post(f"/officer/review/{hod.id}", data={"action": "reject", "comment": "changed my mind"})
     db.session.refresh(hod)
     assert hod.status == "approved"
@@ -226,7 +226,7 @@ def test_closed_period_blocks_applications(client):
 def test_level_eligibility(client):
     # Yusuf is 200 level; graduation is for 400/500 only
     client.post("/register", data={"matric_no": "23010106005", "full_name": "Yusuf Garba",
-                                   "email": "yusuf.garba@student.crestfield.edu", "password": "abc12345", "confirm": "abc12345"})
+                                   "email": "yusuf.garba@student.mtu.edu.ng", "password": "abc12345", "confirm": "abc12345"})
     client.post("/student/apply/GRD")
     assert ClearanceRequest.query.count() == 0
 
@@ -238,11 +238,11 @@ def test_every_page_renders(client):
     for url in ["/student/", "/student/profile", "/student/applications", f"/student/applications/{req.reference}",
                 f"/student/applications/{req.reference}/documents", "/notifications", "/account/password"]:
         assert client.get(url).status_code == 200, url
-    login(client, "hod.csc@crestfield.edu")
+    login(client, "hod.csc@mtu.edu.ng")
     d = next(d for d in req.decisions if d.office.code == "HOD")
     for url in ["/officer/", "/officer/records", "/officer/records?status=pending", "/officer/history", f"/officer/review/{d.id}"]:
         assert client.get(url).status_code == 200, url
-    login(client, "admin@crestfield.edu")
+    login(client, "admin@mtu.edu.ng")
     for url in ["/admin/", "/admin/users", "/admin/users?role=officer", "/admin/users/new", "/admin/users/1",
                 "/admin/registry", "/admin/structure", "/admin/offices", "/admin/offices?edit=1",
                 "/admin/categories", "/admin/categories/1", "/admin/applications", f"/admin/applications/{req.id}",
@@ -251,24 +251,24 @@ def test_every_page_renders(client):
 
 
 def test_admin_creates_officer_and_deactivates(client):
-    login(client, "admin@crestfield.edu")
+    login(client, "admin@mtu.edu.ng")
     from clearance.models import Office
     lib = Office.query.filter_by(code="LIB").one()
     r = client.post("/admin/users/new", data={"role": "officer", "full_name": "New Librarian",
-                                              "email": "new.lib@crestfield.edu", "password": "abc12345",
+                                              "email": "new.lib@mtu.edu.ng", "password": "abc12345",
                                               "office_id": lib.id})
     assert r.status_code == 302
-    u = User.query.filter_by(email="new.lib@crestfield.edu").one()
+    u = User.query.filter_by(email="new.lib@mtu.edu.ng").one()
     assert u.office_id == lib.id
     client.post(f"/admin/users/{u.id}/toggle")
     db.session.refresh(u)
     assert not u.is_active
-    assert login(client, "new.lib@crestfield.edu", "abc12345").status_code == 401
+    assert login(client, "new.lib@mtu.edu.ng", "abc12345").status_code == 401
 
 
 def test_csv_export_contains_application(client):
     req = start_and_submit(client)
-    login(client, "admin@crestfield.edu")
+    login(client, "admin@mtu.edu.ng")
     r = client.get("/admin/reports/export.csv")
     assert r.mimetype == "text/csv" and req.reference in r.get_data(as_text=True)
 
@@ -276,7 +276,7 @@ def test_csv_export_contains_application(client):
 def test_reupload_request_and_resubmit(client):
     req = start_and_submit(client)
     d = next(d for d in req.decisions if d.office.code == "LIB")
-    login(client, "library@crestfield.edu")
+    login(client, "library@mtu.edu.ng")
     # Needs a reason or ticked documents
     client.post(f"/officer/review/{d.id}", data={"action": "reupload"})
     db.session.refresh(d)
@@ -293,10 +293,10 @@ def test_reupload_request_and_resubmit(client):
 
 def test_certificate_seal_verification(client, app):
     req = start_and_submit(client)
-    for code, email in [("HOD", "hod.csc@crestfield.edu"), ("LIB", "library@crestfield.edu"),
-                        ("BUR", "bursary@crestfield.edu"), ("SAD", "affairs@crestfield.edu"),
-                        ("HOS", "hostels@crestfield.edu"), ("FAC", "faculty.sci@crestfield.edu"),
-                        ("REG", "registry@crestfield.edu")]:
+    for code, email in [("HOD", "hod.csc@mtu.edu.ng"), ("LIB", "library@mtu.edu.ng"),
+                        ("BUR", "bursary@mtu.edu.ng"), ("SAD", "affairs@mtu.edu.ng"),
+                        ("HOS", "hostels@mtu.edu.ng"), ("FAC", "faculty.sci@mtu.edu.ng"),
+                        ("REG", "registry@mtu.edu.ng")]:
         approve(client, req, code, email)
     cert = Certificate.query.one()
     assert len(cert.digest) == 64

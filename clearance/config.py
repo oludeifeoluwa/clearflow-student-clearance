@@ -60,7 +60,7 @@ class Config:
     MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") == "1"
     MAIL_FROM = os.environ.get("MAIL_FROM", "clearance@university.edu")
 
-    INSTITUTION_NAME = os.environ.get("INSTITUTION_NAME", "Crestfield University")
+    INSTITUTION_NAME = os.environ.get("INSTITUTION_NAME", "Mountain Top University")
     DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
     PREFERRED_URL_SCHEME = os.environ.get("PREFERRED_URL_SCHEME", "http")
 

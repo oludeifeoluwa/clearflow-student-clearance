@@ -98,28 +98,28 @@ def seed_demo():
         db.session.add(u)
         return u
 
-    admin = user("admin@crestfield.edu", "Grace Adeyemi", "admin", position="Systems Administrator")
-    user("hod.csc@crestfield.edu", "Dr. Samuel Okon", "officer", office=offices["HOD"],
+    admin = user("admin@mtu.edu.ng", "Grace Adeyemi", "admin", position="Systems Administrator")
+    user("hod.csc@mtu.edu.ng", "Dr. Samuel Okon", "officer", office=offices["HOD"],
          scope_department=depts["CSC"], position="Head, Computer Science")
-    user("hod.eee@crestfield.edu", "Engr. Bola Ahmed", "officer", office=offices["HOD"],
+    user("hod.eee@mtu.edu.ng", "Engr. Bola Ahmed", "officer", office=offices["HOD"],
          scope_department=depts["EEE"], position="Head, Electrical Engineering")
-    user("faculty.sci@crestfield.edu", "Mrs. Ruth Danjuma", "officer", office=offices["FAC"],
+    user("faculty.sci@mtu.edu.ng", "Mrs. Ruth Danjuma", "officer", office=offices["FAC"],
          scope_faculty=depts["CSC"].faculty, position="Faculty Officer, Science")
-    user("library@crestfield.edu", "Mr. Tunde Bakare", "officer", office=offices["LIB"], position="Circulation Librarian")
-    user("bursary@crestfield.edu", "Mrs. Ngozi Eze", "officer", office=offices["BUR"], position="Bursary Officer")
-    user("affairs@crestfield.edu", "Mr. Ibrahim Musa", "officer", office=offices["SAD"], position="Dean's Office")
-    user("hostels@crestfield.edu", "Ms. Kemi Lawal", "officer", office=offices["HOS"], position="Hall Warden")
-    user("sports@crestfield.edu", "Coach Daniel Obi", "officer", office=offices["SPT"], position="Sports Officer")
-    user("registry@crestfield.edu", "Mr. Paul Etim", "officer", office=offices["REG"], position="Deputy Registrar")
+    user("library@mtu.edu.ng", "Mr. Tunde Bakare", "officer", office=offices["LIB"], position="Circulation Librarian")
+    user("bursary@mtu.edu.ng", "Mrs. Ngozi Eze", "officer", office=offices["BUR"], position="Bursary Officer")
+    user("affairs@mtu.edu.ng", "Mr. Ibrahim Musa", "officer", office=offices["SAD"], position="Dean's Office")
+    user("hostels@mtu.edu.ng", "Ms. Kemi Lawal", "officer", office=offices["HOS"], position="Hall Warden")
+    user("sports@mtu.edu.ng", "Coach Daniel Obi", "officer", office=offices["SPT"], position="Sports Officer")
+    user("registry@mtu.edu.ng", "Mr. Paul Etim", "officer", office=offices["REG"], position="Deputy Registrar")
 
     # Registry records (some already registered, some available for self-registration)
     records = [
-        ("21010306001", "Amaka Johnson", "amaka.johnson@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
-        ("21010306014", "David Mensah", "david.mensah@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
-        ("21010306027", "Fatima Bello", "fatima.bello@student.crestfield.edu", "CSC", "B.Sc. Computer Science", "400", 2021),
-        ("20020106009", "Chinedu Okafor", "chinedu.okafor@student.crestfield.edu", "EEE", "B.Eng. Electrical Engineering", "500", 2020),
-        ("21030106033", "Blessing Udo", "blessing.udo@student.crestfield.edu", "ACC", "B.Sc. Accounting", "400", 2021),
-        ("23010106005", "Yusuf Garba", "yusuf.garba@student.crestfield.edu", "MTH", "B.Sc. Mathematics", "200", 2023),
+        ("21010306001", "Amaka Johnson", "amaka.johnson@student.mtu.edu.ng", "CSC", "B.Sc. Computer Science", "400", 2021),
+        ("21010306014", "David Mensah", "david.mensah@student.mtu.edu.ng", "CSC", "B.Sc. Computer Science", "400", 2021),
+        ("21010306027", "Fatima Bello", "fatima.bello@student.mtu.edu.ng", "CSC", "B.Sc. Computer Science", "400", 2021),
+        ("20020106009", "Chinedu Okafor", "chinedu.okafor@student.mtu.edu.ng", "EEE", "B.Eng. Electrical Engineering", "500", 2020),
+        ("21030106033", "Blessing Udo", "blessing.udo@student.mtu.edu.ng", "ACC", "B.Sc. Accounting", "400", 2021),
+        ("23010106005", "Yusuf Garba", "yusuf.garba@student.mtu.edu.ng", "MTH", "B.Sc. Mathematics", "200", 2023),
     ]
     for matric, name, email, dcode, prog, level, year in records:
         db.session.add(InstitutionalRecord(matric_no=matric, full_name=name, email=email, department=depts[dcode],
@@ -128,7 +128,7 @@ def seed_demo():
     for matric, name, email, dcode, prog, level, year in records[:2] + records[3:4]:
         u = user(email, name, "student", phone="+234 803 000 0000")
         db.session.add(Student(user=u, matric_no=matric, department=depts[dcode], programme=prog, level=level,
-                               entry_year=year, address="12 University Road, Crestfield"))
+                               entry_year=year, address="12 University Road, MTU"))
 
     db.session.add(Announcement(
         title="2025/2026 graduation clearance is open",

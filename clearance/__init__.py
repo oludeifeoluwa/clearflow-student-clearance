@@ -130,6 +130,10 @@ def create_app(config_class=Config):
     def init_db(demo):
         """Create tables (and optional demo data)."""
         db.create_all()
+        from .branding import apply_branding
+        n = apply_branding()
+        if n:
+            click.echo(f"Branding updated ({n} values).")
         if demo:
             from .demo import seed_activity
             from .seed import seed_demo

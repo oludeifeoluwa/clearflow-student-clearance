@@ -1,4 +1,4 @@
-# ClearFlow — Online Student Clearance System
+# MTU e-Clearance — Online Student Clearance System (Mountain Top University)
 
 A web application that replaces paper clearance forms. Students apply online and upload documents. Each office approves or rejects, giving a reason when it rejects. A verifiable certificate is issued once every mandatory office has approved.
 
@@ -20,12 +20,12 @@ Open http://127.0.0.1:5000. The database and demo data are created on first run.
 | Role | Sign in with |
 |---|---|
 | Student | `21010306001`, `21010306014`, `20020106009` |
-| Head of Dept (Computer Science) | `hod.csc@crestfield.edu` |
-| Faculty Officer (Science) | `faculty.sci@crestfield.edu` |
-| Library / Bursary / Student Affairs / Hostels / Sports / Registry | `library@`, `bursary@`, `affairs@`, `hostels@`, `sports@`, `registry@crestfield.edu` |
-| Administrator | `admin@crestfield.edu` |
+| Head of Dept (Computer Science) | `hod.csc@mtu.edu.ng` |
+| Faculty Officer (Science) | `faculty.sci@mtu.edu.ng` |
+| Library / Bursary / Student Affairs / Hostels / Sports / Registry | `library@`, `bursary@`, `affairs@`, `hostels@`, `sports@`, `registry@mtu.edu.ng` |
+| Administrator | `admin@mtu.edu.ng` |
 
-To try self-registration, use registry records that have no account yet. For example, matric `21010306027` with email `fatima.bello@student.crestfield.edu`.
+To try self-registration, use registry records that have no account yet. For example, matric `21010306027` with email `fatima.bello@student.mtu.edu.ng`.
 
 To start again from a clean state, delete the `instance/` folder.
 

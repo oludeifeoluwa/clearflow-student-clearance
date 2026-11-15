@@ -364,16 +364,16 @@ class Setting(db.Model):
     value = db.Column(db.Text, default="")
 
     DEFAULTS = {
-        "institution_name": "Crestfield University",
+        "institution_name": "Mountain Top University",
         "institution_motto": "Knowledge · Integrity · Service",
         "registrar_name": "Dr. Adaeze N. Okafor",
         "current_session": "2025/2026",
         "allow_registration": "1",
         "require_registry_match": "1",
         "email_notifications": "1",
-        "product_name": "ClearFlow",
+        "product_name": "MTU e-Clearance",
         "sla_hours": "48",
-        "support_email": "clearance-support@crestfield.edu",
+        "support_email": "clearance-support@mtu.edu.ng",
         "release_policy": "auto",
     }
 

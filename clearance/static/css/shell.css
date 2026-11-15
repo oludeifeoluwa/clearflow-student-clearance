@@ -108,3 +108,7 @@
   .kpis { grid-template-columns: 1fr 1fr; gap: 12px; }
   .kpi-value { font-size: 23px; }
 }
+
+/* grid children must not grow past their track: tables scroll inside their card instead of overlapping neighbours */
+.dash-grid > *, .stack > *, .split > *, .ws > * { min-width: 0; }
+.table .remark { min-width: 200px; }

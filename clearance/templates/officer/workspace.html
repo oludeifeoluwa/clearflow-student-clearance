@@ -108,9 +108,9 @@
       </fieldset>
       {% endif %}
       <div class="decision-bar">
-        <button class="btn btn-bad" name="action" value="reject">{{ icon('x', 16) }} Reject Application with Reason</button>
-        <button class="btn btn-soft" name="action" value="reupload">{{ icon('upload', 16) }} Request Document Re-upload</button>
-        <button class="btn btn-primary" name="action" value="approve">{{ icon('check-circle', 16) }} Approve &amp; Sign Clearance</button>
+        <button class="btn btn-bad" name="action" value="reject" title="Reject with a reason the student will see">{{ icon('x', 16) }} Reject</button>
+        <button class="btn btn-soft" name="action" value="reupload" title="Ask the student to upload corrected documents">{{ icon('upload', 16) }} Request re-upload</button>
+        <button class="btn btn-primary" name="action" value="approve" title="Approve and sign this office's clearance">{{ icon('check-circle', 16) }} Approve &amp; sign</button>
       </div>
     </form>
     {% else %}
@@ -120,9 +120,9 @@
     {% endif %}
 
     <h3 class="block-title">Other units</h3>
-    <div class="grid grid-2" style="gap:8px">
+    <div class="unit-list">
       {% for x in req.decisions if x.id != d.id %}
-        <div class="row-between small" style="padding:9px 12px;border:1px solid var(--line);border-radius:9px"><span class="row" style="gap:8px">{{ icon(office_icon(x.office), 15) }} {{ x.office.name }}</span>{{ badge(x.display_status, 'Queued' if x.status == 'waiting' else None) }}</div>
+        <div class="unit-item"><span class="unit-name" title="{{ x.office.name }}">{{ icon(office_icon(x.office), 15) }}<span>{{ x.office.name }}</span></span>{{ badge(x.display_status, {'pending': 'Pending', 'waiting': 'Queued', 'reupload': 'Re-upload'}.get(x.display_status)) }}</div>
       {% endfor %}
     </div>
 

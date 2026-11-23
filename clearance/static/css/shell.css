@@ -112,3 +112,56 @@
 /* grid children must not grow past their track: tables scroll inside their card instead of overlapping neighbours */
 .dash-grid > *, .stack > *, .split > *, .ws > * { min-width: 0; }
 .table .remark { min-width: 200px; }
+
+/* ---------------------------------------------------------------- layout hardening */
+/* No grid item may grow wider than its column; long content wraps or scrolls inside. */
+.grid > *, .kpis > *, .fields-2 > *, .fields-3 > *, .help-cards > *, .bento > *, .panel-grid > * { min-width: 0; }
+
+/* Officer decision buttons: short labels on one line, stack when there isn't room */
+.decision-bar { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.decision-bar .btn { height: 46px; white-space: nowrap; }
+
+/* "Other units" list in the officer review */
+.unit-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.unit-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; }
+.unit-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.unit-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unit-name .icon { color: var(--muted); }
+.unit-item .badge { flex: none; height: 24px; font-size: 11.5px; }
+
+/* Badges never wrap or shrink inside flex rows */
+.badge { flex-shrink: 0; }
+.row-between > :first-child { min-width: 0; }
+
+/* admin overview: audit trail + chart side by side on desktop, stacked on small screens */
+.dash-split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+@media (max-width: 960px) { .dash-split { grid-template-columns: 1fr; } }
+.cols .col { min-width: 0; }
+
+/* stat cards: let text wrap instead of spilling out */
+.stat > * { min-width: 0; }
+.stat-top { gap: 8px; }
+.stat-note { overflow-wrap: anywhere; }
+@media (max-width: 600px) { .grid-4 { grid-template-columns: 1fr; } }
+
+/* workflow editor rows: the stage / mandatory / save controls wrap on narrow screens */
+.office-row > * { min-width: 0; }
+.office-row .row { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 600px) { .office-row .row { justify-content: flex-start; } }
+
+/* document list: rows never wider than the list; long file names wrap or truncate */
+.req-list > * { min-width: 0; }
+.req > div { min-width: 0; }
+.req-desc { overflow-wrap: anywhere; }
+.file-chip { max-width: 100%; min-width: 0; }
+.file-chip .name { max-width: min(240px, 100%); min-width: 0; }
+
+/* buttons with long labels (e.g. "Resubmit to Hostels & Accommodation") wrap instead of overflowing */
+.office-row .btn, .req-actions .btn { white-space: normal; height: auto; min-height: 31px; padding-top: 6px; padding-bottom: 6px; text-align: left; }
+
+/* officer workspace: give the inspection panel room; stack the queue above it on mid-size screens */
+.ws { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
+@media (max-width: 1240px) { .ws { grid-template-columns: 1fr; } .ws-list { position: static; } }
+.panel-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.inspect-head .sub { row-gap: 4px; }
+@media (max-width: 600px) { .inspect-head { flex-direction: column; } .inspect-head > :last-child { text-align: left !important; } }

@@ -51,7 +51,7 @@
     </tr>{% endfor %}
   </tbody></table></div></section>
 
-<div class="grid grid-2" style="margin-top:22px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+<div class="grid dash-split" style="margin-top:22px">
   <section class="card card-pad">
     <div class="row-between" style="margin-bottom:10px"><div><h2>Security &amp; Clearance Audit Trail</h2><p class="small muted" style="margin-top:3px">Officer endorsements, rejections, submissions and administrative changes.</p></div>
       <a class="link" href="{{ url_for('admin.audit_log') }}">{{ icon('download', 14) }} Full audit log</a></div>

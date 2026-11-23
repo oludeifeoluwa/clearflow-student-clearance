@@ -23,6 +23,12 @@ def apply_branding():
         for row in model.query.filter(model.email.like(f"%{OLD_DOMAIN}")).all():
             row.email = row.email.replace(OLD_DOMAIN, NEW_DOMAIN)
             changed += 1
+    # Open self-registration to students not yet in the registry (once; admins can turn it back on)
+    if Setting.get("migr_open_registration") != "1":
+        if Setting.get("require_registry_match") == "1":
+            Setting.set("require_registry_match", "0")
+        Setting.set("migr_open_registration", "1")
+        changed += 1
     if changed:
         db.session.commit()
     return changed

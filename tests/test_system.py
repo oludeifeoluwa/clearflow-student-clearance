@@ -80,13 +80,36 @@ def test_bad_password_and_lockout(client, app):
 
 def test_registration_verified_against_registry(client):
     data = {"matric_no": "21010306027", "full_name": "Fatima Bello", "password": "abc12345", "confirm": "abc12345"}
+    # A matric number in the registry must use the email on that record
     r = client.post("/register", data={**data, "email": "wrong@x.com"})
     assert r.status_code == 422
-    r = client.post("/register", data={**data, "matric_no": "21010306999", "email": "x@y.com"})
-    assert r.status_code == 422 and b"registry" in r.data
     r = client.post("/register", data={**data, "email": "fatima.bello@student.mtu.edu.ng"})
     assert r.status_code == 302
     assert Student.query.filter_by(matric_no="21010306027").one().level == "400"
+
+
+def test_registration_open_to_students_not_in_registry(client):
+    from clearance.models import Department
+    dept = Department.query.filter_by(code="CSC").one()
+    data = {"matric_no": "230 103 060 33", "full_name": "Tobi Adewale", "email": "tobi@gmail.com",
+            "password": "abc12345", "confirm": "abc12345"}
+    r = client.post("/register", data=data)  # no department chosen yet
+    assert r.status_code == 422 and b"Choose your department" in r.data
+    r = client.post("/register", data={**data, "department_id": dept.id, "programme": "B.Sc. Computer Science",
+                                       "level": "400"})
+    assert r.status_code == 302
+    s = Student.query.filter_by(matric_no="23010306033").one()
+    assert (s.department_id, s.level, s.programme) == (dept.id, "400", "B.Sc. Computer Science")
+
+
+def test_strict_registry_mode_still_available(client):
+    from clearance.models import Department, Setting
+    Setting.set("require_registry_match", "1")
+    db.session.commit()
+    dept = Department.query.first()
+    r = client.post("/register", data={"matric_no": "21010306999", "full_name": "Not Listed", "email": "x@y.com",
+                                       "password": "abc12345", "confirm": "abc12345", "department_id": dept.id})
+    assert r.status_code == 422 and b"registry" in r.data
 
 
 def test_password_reset_token_is_single_use(client, app):

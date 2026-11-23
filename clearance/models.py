@@ -369,7 +369,7 @@ class Setting(db.Model):
         "registrar_name": "Dr. Adaeze N. Okafor",
         "current_session": "2025/2026",
         "allow_registration": "1",
-        "require_registry_match": "1",
+        "require_registry_match": "0",
         "email_notifications": "1",
         "product_name": "MTU e-Clearance",
         "sla_hours": "48",

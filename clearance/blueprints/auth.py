@@ -6,7 +6,7 @@ from flask import (Blueprint, current_app, flash, g, redirect, render_template,
 from sqlalchemy import func
 
 from ..extensions import db
-from ..models import Department, InstitutionalRecord, Setting, Student, User
+from ..models import Department, Faculty, InstitutionalRecord, Setting, Student, User
 from ..security import (audit, home_for, is_locked, login_user, logout_user,
                         make_reset_token, password_problems, register_failed_login,
                         verify_reset_token)
@@ -83,11 +83,12 @@ def register():
     if Setting.get("allow_registration") != "1":
         flash("Self-registration is currently closed. Contact the Academic Registry.", "warning")
         return redirect(url_for("auth.login"))
-    departments = Department.query.order_by(Department.name).all()
+    departments = Department.query.join(Department.faculty).order_by(Faculty.name, Department.name).all()
     form = request.form
     if request.method == "POST":
         errors = {}
-        matric = "".join(form.get("matric_no", "").split())
+        # Accept "23010306033", "230 103 060 33" or "23/01/03/06/033": keep only the digits
+        matric = re.sub(r"\D", "", form.get("matric_no", ""))
         email = form.get("email", "").strip().lower()
         name = " ".join(form.get("full_name", "").split())
         password = form.get("password", "")
@@ -118,6 +119,9 @@ def register():
         dept_id = record.department_id if record else form.get("department_id", type=int)
         if not record and not db.session.get(Department, dept_id or 0):
             errors["department_id"] = "Choose your department."
+        level = form.get("level", "400")
+        if level not in ("100", "200", "300", "400", "500", "600"):
+            level = "400"
 
         if errors:
             return render_template("auth/register.html", departments=departments, form=form, errors=errors), 422
@@ -129,13 +133,14 @@ def register():
         db.session.add(Student(
             user=user, matric_no=matric, department_id=dept_id,
             programme=record.programme if record else form.get("programme", "").strip()[:150] or "Undeclared",
-            level=record.level if record else form.get("level", "100"),
+            level=record.level if record else level,
             entry_year=record.entry_year if record else None))
         db.session.flush()
         audit("auth.register", "user", user.id, matric, user=user)
         login_user(user)
         db.session.commit()
-        flash(f"Welcome, {user.first_name}! Your account is verified against the registry.", "success")
+        flash(f"Welcome, {user.first_name}! " + ("Your account is verified against the student registry."
+              if record else "Your account is ready. You can start your clearance now."), "success")
         return redirect(url_for("student.dashboard"))
     return render_template("auth/register.html", departments=departments, form=form, errors={})
 

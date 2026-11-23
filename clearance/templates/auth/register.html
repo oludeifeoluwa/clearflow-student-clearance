@@ -1,30 +1,46 @@
 {% extends "layout_auth.html" %}
 {% from "macros.html" import field with context %}
-{% block title %}Activate account{% endblock %}
+{% block title %}Create account{% endblock %}
 {% block card_class %}wide{% endblock %}
 {% block content %}
-<h1>Activate Student Account</h1>
-<p class="sub">We match your matric number and email against the student registry. Use the email the school has on file.</p>
+<h1>Create your student account</h1>
+<p class="sub">Use your matric number. If it's already in the student registry, we'll fill in your department and programme from your record.</p>
+{% if errors %}
+<div class="alert alert-danger" style="margin-bottom:16px">{{ icon('x-circle') }}<div><strong>Please fix the highlighted fields.</strong>{% if errors|length == 1 %} {{ errors.values()|first }}{% endif %}</div></div>
+{% endif %}
 <form method="post" class="fields" novalidate>
   {{ csrf_field() }}
   <div class="fields-2">
-    {{ field('matric_no', 'Matriculation number', form.get('matric_no'), errors=errors, hint='11 digits, as printed on your matric slip', required=true, attrs='autocomplete="off" inputmode="numeric" maxlength="11" placeholder="23010306033" style="font-family:var(--font-mono)"') }}
+    {{ field('matric_no', 'Matriculation number', form.get('matric_no'), errors=errors, hint='11 digits, e.g. 23010306033', required=true, attrs='autocomplete="off" inputmode="numeric" placeholder="23010306033" style="font-family:var(--font-mono)"') }}
     {{ field('full_name', 'Full name', form.get('full_name'), errors=errors, required=true, attrs='autocomplete="name"') }}
   </div>
-  {{ field('email', 'Institutional email', form.get('email'), type='email', errors=errors, required=true, attrs='autocomplete="email" placeholder="you@student.mtu.edu.ng"') }}
-  {{ field('phone', 'Phone number', form.get('phone'), type='tel', errors=errors, attrs='autocomplete="tel"') }}
-  {% if errors.get('department_id') %}
-  <div class="field"><label for="department_id">Department</label>
-    <select class="input invalid" id="department_id" name="department_id"><option value="">Choose…</option>
-      {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
-    <div class="error-text">{{ errors.department_id }}</div></div>
-  {% endif %}
+  <div class="fields-2">
+    {{ field('email', 'Email', form.get('email'), type='email', errors=errors, required=true, attrs='autocomplete="email" placeholder="you@student.mtu.edu.ng"') }}
+    {{ field('phone', 'Phone number', form.get('phone'), type='tel', errors=errors, attrs='autocomplete="tel"') }}
+  </div>
+
+  <div class="field">
+    <label for="department_id">Department</label>
+    <select class="input {{ 'invalid' if errors.get('department_id') }}" id="department_id" name="department_id">
+      <option value="">Choose your department…</option>
+      {% for fac, depts in departments|groupby('faculty.name') %}
+        <optgroup label="{{ fac }}">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if form.get('department_id') == d.id|string }}>{{ d.name }}</option>{% endfor %}</optgroup>
+      {% endfor %}
+    </select>
+    {% if errors.get('department_id') %}<div class="error-text">{{ errors.department_id }}</div>{% else %}<div class="hint">Not needed if your matric number is already in the registry.</div>{% endif %}
+  </div>
+  <div class="fields-2">
+    {{ field('programme', 'Programme', form.get('programme'), errors=errors, attrs='placeholder="e.g. B.Sc. Computer Science"') }}
+    <div class="field"><label for="level">Level</label>
+      <select class="input" id="level" name="level">{% for l in ('100','200','300','400','500','600') %}<option {{ 'selected' if form.get('level', '400') == l }}>{{ l }}</option>{% endfor %}</select></div>
+  </div>
+
   <div class="fields-2">
     {{ field('password', 'Password', '', type='password', errors=errors, hint='8+ characters, a letter and a number', required=true, attrs='autocomplete="new-password"') }}
     {{ field('confirm', 'Confirm password', '', type='password', errors=errors, required=true, attrs='autocomplete="new-password"') }}
   </div>
-  <button class="btn btn-primary btn-lg btn-block" type="submit">{{ icon('shield-check', 17) }} Verify &amp; activate account</button>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Create account {{ icon('arrow-right', 16) }}</button>
 </form>
 <div class="divider"></div>
-<div class="alt">Staff accounts are issued by the Academic Registry.</div>
+<div class="alt">Already registered? <a href="{{ url_for('auth.login') }}" style="display:inline;margin:0">Sign in</a><br><span class="xs">Staff accounts are issued by the Academic Registry.</span></div>
 {% endblock %}

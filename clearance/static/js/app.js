@@ -1,108 +1,101 @@
-// Progressive enhancement only — every page works without JavaScript.
+// Progressive enhancement only: every page works without JavaScript.
+// init() wires up one page's behaviour; it runs on first load and again after
+// every soft navigation, which swaps page content without a full browser reload.
 (function () {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-
-  // Mobile nav
-  $$("[data-menu]").forEach((b) => b.addEventListener("click", () => document.body.classList.toggle("nav-open")));
-
-  // Close open dropdowns when clicking elsewhere
-  document.addEventListener("click", (e) => {
-    $$("details.navdrop[open], details.me-menu[open]").forEach((d) => { if (!d.contains(e.target)) d.removeAttribute("open"); });
-  });
-
-  // Dismiss flash messages
-  $$(".alert .close").forEach((b) => b.addEventListener("click", () => b.closest(".alert").remove()));
-
-  // Confirm destructive actions
-  $$("form[data-confirm]").forEach((f) =>
-    f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
-
-  // Show / hide password
-  $$("[data-reveal]").forEach((b) => b.addEventListener("click", () => {
-    const inp = document.getElementById(b.dataset.reveal);
-    const show = inp.type === "password";
-    inp.type = show ? "text" : "password";
-    b.setAttribute("aria-label", show ? "Hide password" : "Show password");
-    b.classList.toggle("on", show);
-  }));
-
-  // Upload: submit as soon as a file is picked; drag-and-drop on dropzones
-  $$("input[type=file][data-autosubmit]").forEach((inp) => {
-    inp.addEventListener("change", () => {
-      if (!inp.files.length) return;
-      const max = Number(inp.dataset.max || 0) * 1024 * 1024;
-      if (max && inp.files[0].size > max) { alert("That file is larger than " + inp.dataset.max + " MB."); inp.value = ""; return; }
-      const lbl = inp.closest(".upload-btn") && inp.closest(".upload-btn").querySelector(".lbl");
-      if (lbl) lbl.textContent = "Uploading…";
-      inp.form.submit();
-    });
-  });
-  $$(".dropzone").forEach((z) => {
-    const inp = $("input[type=file]", z);
-    ["dragenter", "dragover"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.add("over"); }));
-    ["dragleave", "drop"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.remove("over"); }));
-    z.addEventListener("drop", (e) => { if (inp && e.dataTransfer.files.length) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event("change")); } });
-  });
-
-  // Clickable table rows
-  $$("tr[data-href]").forEach((tr) => tr.addEventListener("click", (e) => {
-    if (e.target.closest("a,button,input,form")) return;
-    window.location = tr.dataset.href;
-  }));
-
-  // Demo credentials helper on the login page
-  $$("[data-fill]").forEach((b) => b.addEventListener("click", () => {
-    $("#identifier").value = b.dataset.fill; $("#password").value = b.dataset.pw; $("#password").focus();
-  }));
-
-  // Officer decision: reject needs a reason, re-upload needs a reason or ticked documents
-  const decision = $("#decision");
-  if (decision) {
-    const comment = $("#comment", decision);
-    decision.addEventListener("submit", (e) => {
-      const action = e.submitter ? e.submitter.value : "approve";
-      const ticked = $$("input[name=missing]:checked", decision).length;
-      const text = comment.value.trim();
-      let msg = "";
-      if (action === "reject" && text.length < 5) msg = "Write the reason the student will see before rejecting.";
-      if (action === "reupload" && !ticked && text.length < 5) msg = "Tick the documents to re-upload, or explain what needs replacing.";
-      if (msg) {
-        e.preventDefault();
-        if (action === "reupload") $("#missing").hidden = false;
-        comment.focus(); comment.classList.add("invalid");
-        $("#decision-error").textContent = msg; $("#decision-error").hidden = false;
-      }
-    });
-    const toggle = $("#show-missing");
-    if (toggle) toggle.addEventListener("click", () => { $("#missing").hidden = !$("#missing").hidden; });
-  }
-
-  // User form: show role-specific fields
-  const role = $("#role");
-  if (role) {
-    const office = $("#office_id");
-    const sync = () => {
-      $$("[data-role]").forEach((el) => (el.hidden = el.dataset.role !== role.value));
-      const scope = office && office.selectedOptions[0] ? office.selectedOptions[0].dataset.scope : "";
-      $$("div[data-scope]").forEach((el) => (el.hidden = role.value !== "officer" || el.dataset.scope !== scope));
-    };
-    role.addEventListener("change", sync); if (office) office.addEventListener("change", sync); sync();
-  }
-
-  // "/" focuses the top-bar search
-  const topSearch = $(".top-search input");
-  if (topSearch) document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); topSearch.focus(); }
-  });
-
-  // Print buttons
-  $$("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
-
-  /* ======================================================== motion */
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Count numbers up from zero when they scroll into view
+  /* ======================================================== per-page behaviour */
+  function init() {
+    // Mobile nav
+    $$("[data-menu]").forEach((b) => b.addEventListener("click", () => document.body.classList.toggle("nav-open")));
+
+    // Dismiss flash messages
+    $$(".alert .close").forEach((b) => b.addEventListener("click", () => b.closest(".alert").remove()));
+
+    // Confirm destructive actions
+    $$("form[data-confirm]").forEach((f) =>
+      f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+
+    // Show / hide password
+    $$("[data-reveal]").forEach((b) => b.addEventListener("click", () => {
+      const inp = document.getElementById(b.dataset.reveal);
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      b.classList.toggle("on", show);
+    }));
+
+    // Upload: submit as soon as a file is picked; drag-and-drop on dropzones
+    $$("input[type=file][data-autosubmit]").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        if (!inp.files.length) return;
+        const max = Number(inp.dataset.max || 0) * 1024 * 1024;
+        if (max && inp.files[0].size > max) { alert("That file is larger than " + inp.dataset.max + " MB."); inp.value = ""; return; }
+        const lbl = inp.closest(".upload-btn") && inp.closest(".upload-btn").querySelector(".lbl");
+        if (lbl) lbl.textContent = "Uploading…";
+        inp.form.requestSubmit ? inp.form.requestSubmit() : inp.form.submit();
+      });
+    });
+    $$(".dropzone").forEach((z) => {
+      const inp = $("input[type=file]", z);
+      ["dragenter", "dragover"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.add("over"); }));
+      ["dragleave", "drop"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.remove("over"); }));
+      z.addEventListener("drop", (e) => { if (inp && e.dataTransfer.files.length) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event("change")); } });
+    });
+
+    // Clickable table rows
+    $$("tr[data-href]").forEach((tr) => tr.addEventListener("click", (e) => {
+      if (e.target.closest("a,button,input,form")) return;
+      go(tr.dataset.href);
+    }));
+
+    // Officer decision: reject needs a reason, re-upload needs a reason or ticked documents
+    const decision = $("#decision");
+    if (decision) {
+      const comment = $("#comment", decision);
+      decision.addEventListener("submit", (e) => {
+        const action = e.submitter ? e.submitter.value : "approve";
+        const ticked = $$("input[name=missing]:checked", decision).length;
+        const text = comment.value.trim();
+        let msg = "";
+        if (action === "reject" && text.length < 5) msg = "Write the reason the student will see before rejecting.";
+        if (action === "reupload" && !ticked && text.length < 5) msg = "Tick the documents to re-upload, or explain what needs replacing.";
+        if (msg) {
+          e.preventDefault();
+          if (action === "reupload") $("#missing").hidden = false;
+          comment.focus(); comment.classList.add("invalid");
+          $("#decision-error").textContent = msg; $("#decision-error").hidden = false;
+        }
+      });
+      const toggle = $("#show-missing");
+      if (toggle) toggle.addEventListener("click", () => { $("#missing").hidden = !$("#missing").hidden; });
+    }
+
+    // User form: show role-specific fields
+    const role = $("#role");
+    if (role) {
+      const office = $("#office_id");
+      const sync = () => {
+        $$("[data-role]").forEach((el) => (el.hidden = el.dataset.role !== role.value));
+        const scope = office && office.selectedOptions[0] ? office.selectedOptions[0].dataset.scope : "";
+        $$("div[data-scope]").forEach((el) => (el.hidden = role.value !== "officer" || el.dataset.scope !== scope));
+      };
+      role.addEventListener("change", sync); if (office) office.addEventListener("change", sync); sync();
+    }
+
+    // Print buttons
+    $$("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
+
+    // Landing route diagram + scroll reveals
+    $$("[data-route]").forEach(drawRoute);
+    pending = $$("[data-reveal], [data-route], .sched-row, .photo-card, [data-count]");
+    reveal();
+    onScroll();
+  }
+
+  /* ======================================================== motion */
   const countUp = (el) => {
     const target = parseFloat(el.dataset.count);
     if (isNaN(target) || reduce) return;
@@ -115,8 +108,7 @@
     requestAnimationFrame(tick);
   };
 
-  // Route diagram: draw curved connectors between the real card positions
-  const drawRoute = (route) => {
+  function drawRoute(route) {
     const svg = $("svg.track", route);
     if (!svg) return;
     const box = route.getBoundingClientRect();
@@ -135,18 +127,12 @@
       html += '<path class="rpath-live" pathLength="1" style="transition-delay:' + delay + 'ms" d="' + d + '"/>';
     });
     svg.innerHTML = html;
-  };
-  $$("[data-route]").forEach((r) => { drawRoute(r); window.addEventListener("resize", () => drawRoute(r)); });
+  }
+  const runRoute = (route) => $$(".rnode", route).forEach((n, i) => setTimeout(() => n.classList.add("ok"), reduce ? 0 : 900 + i * 380));
 
-  // Route diagram: offices tick off one after another
-  const runRoute = (route) => {
-    $$(".rnode", route).forEach((n, i) => setTimeout(() => n.classList.add("ok"), reduce ? 0 : 900 + i * 380));
-  };
-
-  // Scroll reveal: anything whose top has entered the viewport (or was scrolled past) is shown.
-  // A plain position check, so content can never be left hidden by a throttled observer.
-  let pending = $$("[data-reveal], [data-route], .sched-row, .photo-card, [data-count]");
-  const reveal = () => {
+  // Scroll reveal: a plain position check, so content can never be left hidden.
+  let pending = [];
+  function reveal() {
     const limit = window.innerHeight * 0.92;
     pending = pending.filter((el) => {
       if (el.getBoundingClientRect().top > limit) return true;
@@ -155,55 +141,131 @@
       if (el.hasAttribute("data-route")) runRoute(el);
       return false;
     });
+  }
+  // Landing nav frosting + photo parallax
+  function onScroll() {
+    const lnav = $("#lnav");
+    if (lnav) lnav.classList.toggle("scrolled", window.scrollY > 40);
+    if (!reduce) $$("[data-parallax]").forEach((img) => {
+      const r = img.parentElement.getBoundingClientRect();
+      const offset = (r.top + r.height / 2 - window.innerHeight / 2) * -parseFloat(img.dataset.parallax);
+      img.style.setProperty("--py", offset.toFixed(1) + "px");
+    });
+  }
+  let ticking = false;
+  window.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; reveal(); onScroll(); });
+  }, { passive: true });
+  window.addEventListener("resize", () => { reveal(); $$("[data-route]").forEach(drawRoute); });
+
+  /* ======================================================== global listeners (bound once) */
+  document.addEventListener("click", (e) => {
+    $$("details.navdrop[open], details.me-menu[open]").forEach((d) => { if (!d.contains(e.target)) d.removeAttribute("open"); });
+  });
+  document.addEventListener("keydown", (e) => {
+    const s = $(".top-search input");
+    if (s && e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); s.focus(); }
+  });
+
+  /* ======================================================== soft navigation
+     Links and forms are fetched in the background and the page body is swapped in,
+     so the browser doesn't blank and redraw. Anything unusual (another layout,
+     a file download, an error) falls back to a normal page load. */
+  const bar = document.createElement("div");
+  bar.className = "soft-bar";
+  document.documentElement.appendChild(bar);
+  let barTimer;
+  const loading = (on) => {
+    clearTimeout(barTimer);
+    if (on) { barTimer = setTimeout(() => bar.classList.add("on"), 120); }
+    else { bar.classList.remove("on"); bar.classList.add("done"); setTimeout(() => bar.classList.remove("done"), 350); }
   };
-  let revealQueued = false;
-  window.addEventListener("scroll", () => { if (!revealQueued) { revealQueued = true; requestAnimationFrame(() => { revealQueued = false; reveal(); }); } }, { passive: true });
-  window.addEventListener("resize", reveal);
-  reveal();
 
-  // Landing nav: frosted once you leave the hero
-  const lnav = $("#lnav");
-  // Parallax on hero / band photos
-  const para = $$("[data-parallax]");
-  if (lnav || para.length) {
-    let ticking = false;
-    const onScroll = () => {
-      if (lnav) lnav.classList.toggle("scrolled", window.scrollY > 40);
-      if (!reduce) para.forEach((img) => {
-        const r = img.parentElement.getBoundingClientRect();
-        const offset = (r.top + r.height / 2 - window.innerHeight / 2) * -parseFloat(img.dataset.parallax);
-        img.style.setProperty("--py", offset.toFixed(1) + "px");
+  const styles = (doc) => $$('link[rel="stylesheet"]', doc).map((l) => l.getAttribute("href")).sort().join("|");
+  const eligibleUrl = (url) => {
+    if (url.origin !== location.origin) return false;
+    if (/^\/(static|documents|admin\/backups)\//.test(url.pathname)) return false;
+    if (url.pathname.endsWith(".csv") || url.searchParams.get("download") === "1") return false;
+    return true;
+  };
+
+  let busy = false;
+  async function go(href, opts = {}) {
+    const url = new URL(href, location.href);
+    if (!eligibleUrl(url)) { location.href = url.href; return; }
+    if (busy) return;
+    busy = true;
+    loading(true);
+    try {
+      const res = await fetch(url.href, {
+        method: opts.method || "GET", body: opts.body, credentials: "same-origin",
+        headers: { "X-Soft-Nav": "1" },
       });
-      ticking = false;
-    };
-    window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-    onScroll();
+      const type = res.headers.get("Content-Type") || "";
+      if (!type.includes("text/html")) { location.href = res.url; return; }
+      const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+      if (styles(doc) !== styles(document)) { location.href = res.url; return; } // different layout
+      const finalUrl = new URL(res.url);
+      const samePage = finalUrl.pathname === location.pathname;
+      const y = window.scrollY;
+      document.title = doc.title;
+      document.body.className = doc.body.className;
+      document.documentElement.classList.toggle("soft-same", samePage);
+      document.body.innerHTML = doc.body.innerHTML;
+      if (opts.push !== false) {
+        const target = finalUrl.pathname + finalUrl.search + (res.redirected ? "" : url.hash);
+        if (target !== location.pathname + location.search + location.hash) history.pushState({ soft: true }, "", target);
+        else history.replaceState({ soft: true }, "", target);
+      }
+      if (opts.restoreY !== undefined) window.scrollTo(0, opts.restoreY);
+      else if (samePage && opts.method === "POST") window.scrollTo(0, y);
+      else if (url.hash && document.getElementById(url.hash.slice(1))) document.getElementById(url.hash.slice(1)).scrollIntoView();
+      else window.scrollTo(0, 0);
+      init();
+      const main = $("#main");
+      if (main && !samePage) { main.setAttribute("tabindex", "-1"); main.focus({ preventScroll: true }); }
+      setTimeout(() => document.documentElement.classList.remove("soft-same"), 700);
+    } catch (err) {
+      location.href = url.href; // network hiccup: let the browser try
+    } finally {
+      busy = false;
+      loading(false);
+    }
   }
 
-  // Hero demo: a clearance that "runs" on loop
-  const demo = $("#hero-demo");
-  if (demo) {
-    const rows = $$(".f-row", demo), pct = $("#hero-pct"), bar = $("#hero-bar");
-    const toast = $("#hero-toast"), tTitle = $("#hero-toast-title"), tSub = $("#hero-toast-sub");
-    const officers = ["Mr. T. Bakare", "Mrs. N. Eze", "Dr. S. Okon", "Mr. I. Musa", "Mr. P. Etim"];
-    const setPct = (v) => { pct.textContent = v; bar.style.width = v + "%"; };
-    const reset = () => { rows.forEach((r) => { r.classList.remove("done"); $(".st", r).textContent = "Pending"; }); setPct(0); };
-    let i = 0;
-    const step = () => {
-      if (i < rows.length) {
-        const r = rows[i];
-        r.classList.add("done"); $(".st", r).textContent = "Cleared";
-        setPct(Math.round(((i + 1) / rows.length) * 100));
-        tTitle.textContent = (i === rows.length - 1 ? "Fully cleared · certificate ready" : r.dataset.office + " cleared you");
-        tSub.textContent = officers[i] + " · just now";
-        toast.classList.remove("show"); void toast.offsetWidth; toast.classList.add("show");
-        i++;
-        setTimeout(step, i === rows.length ? 3200 : 1500);
-      } else {
-        toast.classList.remove("show"); reset(); i = 0; setTimeout(step, 900);
-      }
-    };
-    if (reduce) { rows.forEach((r) => { r.classList.add("done"); $(".st", r).textContent = "Cleared"; }); setPct(100); }
-    else setTimeout(step, 1400);
-  }
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest("a[href]");
+    if (!a || a.target && a.target !== "_self" || a.hasAttribute("download") || a.dataset.noSoft !== undefined) return;
+    const url = new URL(a.href, location.href);
+    if (url.protocol !== location.protocol || !eligibleUrl(url)) return;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return; // in-page anchor
+    e.preventDefault();
+    go(url.href);
+  });
+
+  document.addEventListener("submit", (e) => {
+    if (e.defaultPrevented) return;
+    const form = e.target;
+    if (form.target && form.target !== "_self" || form.dataset.noSoft !== undefined) return;
+    const action = new URL(form.getAttribute("action") || location.href, location.href);
+    if (!eligibleUrl(action)) return;
+    e.preventDefault();
+    const submitter = e.submitter;
+    const data = submitter ? new FormData(form, submitter) : new FormData(form);
+    if (submitter) submitter.disabled = true;
+    if ((form.method || "get").toLowerCase() === "get") {
+      action.search = new URLSearchParams(data).toString();
+      go(action.href);
+    } else {
+      go(action.href, { method: "POST", body: data });
+    }
+  });
+
+  window.addEventListener("popstate", () => go(location.href, { push: false }));
+  if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+
+  init();
 })();

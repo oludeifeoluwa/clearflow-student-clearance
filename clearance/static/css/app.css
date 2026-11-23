@@ -817,3 +817,9 @@ a.card:hover, .office-card:hover, .step-card:hover, .help-card:hover { transform
 /* side-by-side fields: keep labels aligned even when one field has a hint underneath */
 .fields-2 > .field, .fields-3 > .field { align-content: start; }
 .fields-2 > .field + .field, .fields-3 > .field + .field { margin-top: 0; }
+
+/* soft navigation: thin progress bar, and no entrance animation when a page updates in place */
+.soft-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 100; background: linear-gradient(90deg, var(--brand), var(--accent)); box-shadow: 0 0 8px color-mix(in srgb, var(--brand) 60%, transparent); opacity: 0; pointer-events: none; }
+.soft-bar.on { opacity: 1; width: 80%; transition: width 6s cubic-bezier(.1, .7, .2, 1), opacity .2s; }
+.soft-bar.done { opacity: 0; width: 100%; transition: width .2s ease-out, opacity .3s .15s; }
+.soft-same .page > *, .soft-same .grid > .card, .soft-same .table tbody tr, .soft-same .kpis .card, .soft-same .note-card { animation: none !important; }

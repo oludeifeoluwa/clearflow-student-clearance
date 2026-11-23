@@ -20,15 +20,3 @@
 <div class="divider"></div>
 <div class="alt">First time accessing the portal?<br><a href="{{ url_for('auth.register') }}">{{ icon('user', 15) }} Activate account via matric number</a></div>
 {% endblock %}
-{% block after %}
-{% if config.DEBUG or config.DEMO_MODE or config.SECRET_KEY.startswith('dev-') %}
-<div class="demo-box">
-  <strong>Demo accounts</strong> <span class="muted">· password <span class="mono">Password123</span></span>
-  <table>
-    {% for label, who in [('Student','21010306001'),('Student (cleared)','21010306014'),('Head of Dept (CSC)','hod.csc@mtu.edu.ng'),('Bursary','bursary@mtu.edu.ng'),('Hostels','hostels@mtu.edu.ng'),('Administrator','admin@mtu.edu.ng')] %}
-    <tr><td class="muted">{{ label }}</td><td><button type="button" class="demo-fill" data-fill="{{ who }}" data-pw="Password123">{{ who }}</button></td></tr>
-    {% endfor %}
-  </table>
-</div>
-{% endif %}
-{% endblock %}

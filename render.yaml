@@ -27,7 +27,7 @@ services:
       - key: PREFERRED_URL_SCHEME
         value: https
       - key: DEMO_MODE
-        value: "1"   # shows the demo-accounts panel on the sign-in page; set to 0 for real use
+        value: "0"
       - key: INSTITUTION_NAME
         value: Mountain Top University
       # Optional real email delivery (leave unset to keep emails in the app only)

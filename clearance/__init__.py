@@ -135,11 +135,16 @@ def create_app(config_class=Config):
         if n:
             click.echo(f"Branding updated ({n} values).")
         if demo:
-            from .demo import seed_activity
             from .seed import seed_demo
             seed_demo()
-            seed_activity(app)
         click.echo("Database ready.")
+
+    @app.cli.command("seed-sample-activity")
+    def seed_sample_activity():
+        """Create sample clearance applications for a local demo (never runs automatically)."""
+        from .demo import seed_activity
+        seed_activity(app)
+        click.echo("Sample applications created.")
 
     @app.cli.command("backup")
     def backup_cmd():

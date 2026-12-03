@@ -2,7 +2,7 @@
 {% from "macros.html" import flashes with context %}
 {% set ep = request.endpoint or '' %}
 {% macro nav(endpoint, label, ic, match=None, count=0, kwargs={}) -%}
-  <a href="{{ url_for(endpoint, **kwargs) }}" class="side-link {{ 'active' if (match and ep.startswith(match)) or ep == endpoint }}">{{ icon(ic, 18) }}<span>{{ label }}</span>{% if count %}<span class="count">{{ count }}</span>{% endif %}</a>
+  <a href="{{ url_for(endpoint, **kwargs) }}" class="side-link {{ 'active' if (match and ep.startswith(match)) or ep == endpoint }}" data-tip="{{ label }}{% if count %} ({{ count }}){% endif %}">{{ icon(ic, 18) }}<span>{{ label }}</span>{% if count %}<span class="count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 {% block body_class %}app-body{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ asset('css/shell.css') }}">{% endblock %}
@@ -20,9 +20,9 @@
         {{ nav('student.dashboard', 'Dashboard', 'grid') }}
         {{ nav('account.notifications', 'Notifications', 'bell', count=unread_count) }}
         <div class="side-label">Clearance</div>
-        <a href="{{ url_for('student.applications') }}" class="side-link {{ 'active' if ep.startswith('student.') and ep not in ('student.dashboard','student.profile','student.certificate') }}">{{ icon('clipboard', 18) }}<span>My applications</span></a>
-        {% if latest and latest.reference and latest.status not in ('draft',) %}<a href="{{ url_for('student.documents', ref=latest.reference) }}" class="side-link">{{ icon('folder', 18) }}<span>Documents</span></a>{% endif %}
-        {% if latest and latest.status == 'completed' %}<a href="{{ url_for('student.certificate', ref=latest.reference) }}" class="side-link {{ 'active' if ep == 'student.certificate' }}">{{ icon('award', 18) }}<span>Certificate</span></a>{% endif %}
+        <a href="{{ url_for('student.applications') }}" class="side-link {{ 'active' if ep.startswith('student.') and ep not in ('student.dashboard','student.profile','student.certificate') }}" data-tip="My applications">{{ icon('clipboard', 18) }}<span>My applications</span></a>
+        {% if latest and latest.reference and latest.status not in ('draft',) %}<a href="{{ url_for('student.documents', ref=latest.reference) }}" class="side-link {{ 'active' if ep == 'student.documents' }}" data-tip="Documents">{{ icon('folder', 18) }}<span>Documents</span></a>{% endif %}
+        {% if latest and latest.status == 'completed' %}<a href="{{ url_for('student.certificate', ref=latest.reference) }}" class="side-link {{ 'active' if ep == 'student.certificate' }}" data-tip="Certificate">{{ icon('award', 18) }}<span>Certificate</span></a>{% endif %}
         <div class="side-label">Account</div>
         {{ nav('student.profile', 'Profile', 'user') }}
         {{ nav('account.change_password', 'Security', 'key') }}
@@ -54,7 +54,7 @@
     </nav>
 
     <div class="side-foot">
-      <div class="side-session"><span class="dot"></span><div><b>{{ current_session }} session</b><span>{{ 'Clearance window open' if role == 'student' else institution }}</span></div></div>
+      <div class="side-session" data-tip="{{ current_session }} session · {{ 'Clearance window open' if role == 'student' else institution }}"><span class="dot"></span><div><b>{{ current_session }} session</b><span>{{ 'Clearance window open' if role == 'student' else institution }}</span></div></div>
       <details class="me-menu up">
         <summary class="side-user">
           <span class="avatar {{ 'solid' if role != 'student' }}">{{ g.user.initials }}</span>
@@ -70,10 +70,12 @@
     </div>
   </aside>
   <div class="scrim" data-menu></div>
+  <div class="side-tip" id="side-tip" role="tooltip" hidden></div>
 
   <div class="app-main">
     <header class="topbar">
       <button class="icon-btn menu-toggle" data-menu aria-label="Open menu">{{ icon('menu') }}</button>
+      <button class="icon-btn side-toggle" data-collapse aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar  [">{{ icon('sidebar') }}</button>
       <div class="topbar-title">{% block topbar_title %}{{ self.title() }}{% endblock %}</div>
       {% if role in ('officer', 'admin') %}
       <form class="top-search" method="get" action="{{ url_for('officer.queue') if role == 'officer' else url_for('admin.applications') }}" role="search">

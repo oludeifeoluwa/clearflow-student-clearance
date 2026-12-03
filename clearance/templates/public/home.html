@@ -52,8 +52,8 @@
     </div>
 
     <figure class="hero-figure">
-      <div class="photo"><img src="{{ asset('img/hero-graduate.jpg') }}" alt="A graduate in cap and gown" fetchpriority="high"></div>
-      <figcaption><span>Class of {{ current_session[-4:] }}</span><span>Photo: Unsplash</span></figcaption>
+      <div class="photo"><img src="{{ asset('img/mtu-gate-portrait.jpg') }}" alt="The main gate of Mountain Top University, with its purple and green arches" fetchpriority="high"></div>
+      <figcaption><span>MTU main gate</span><span>Makogi Oba, Ogun State</span></figcaption>
 
       <div class="slip" aria-label="Example clearance slip">
         <div class="slip-head"><span>Clearance slip</span><span class="mono">CLR-GRD-2611-K7QPA</span></div>
@@ -131,7 +131,7 @@
 
 {# ================================================================ LIBRARY BAND #}
 <section class="band-photo">
-  <img src="{{ url_for('static', filename='img/library.jpg') }}" alt="" loading="lazy" data-parallax="0.18">
+  <img src="{{ asset('img/mtu-library.jpg') }}" alt="" loading="lazy" data-parallax="0.18">
   <div class="wrap">
     <blockquote data-reveal>No more paper trails between the library, the bursary and the registry. <em>Just one link that says “cleared”.</em></blockquote>
     <div class="band-stats">
@@ -221,6 +221,6 @@
     <div><h4>Staff</h4><a href="{{ url_for('auth.login') }}">Clearance officers</a><a href="{{ url_for('auth.login') }}">Administration</a></div>
     <div><h4>Public</h4><a href="{{ url_for('public.verify') }}">Verify a certificate</a><a href="mailto:{{ support_email }}">Contact the clearance desk</a></div>
   </div>
-  <div class="lfoot-bottom"><div class="wrap"><span>© {{ now.year }} {{ institution }} · Directorate of ICT</span><span>Photography from <a href="https://unsplash.com" rel="noopener">Unsplash</a></span></div></div>
+  <div class="lfoot-bottom"><div class="wrap"><span>© {{ now.year }} {{ institution }} · Directorate of ICT</span><span>Campus photos: Oludeleadewalephotography and Haykinz001 via <a href="https://commons.wikimedia.org/wiki/Category:Mountain_Top_University" rel="noopener">Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>); other photography from <a href="https://unsplash.com" rel="noopener">Unsplash</a></span></div></div>
 </footer>
 {% endblock %}

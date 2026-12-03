@@ -2,43 +2,50 @@
 {% from "macros.html" import badge, empty, file_chip with context %}
 {% block title %}Officer queue{% endblock %}
 {% block foot_left %}{{ icon('shield-check', 15) }} {{ product }} Officer Audit Terminal · All decision events are logged to the institutional audit register{% endblock %}
+{% macro age(h) -%}{% if h < 1 %}&lt; 1h{% elif h < 48 %}{{ h|round|int }}h{% else %}{{ (h / 24)|round|int }}d{% endif %}{%- endmacro %}
+{% macro dots(decisions, current=None) -%}
+  <span class="dots" aria-hidden="true">{% for x in decisions %}<i class="d-{{ x.display_status }}{{ ' is-current' if current and x.id == current }}" title="{{ x.office.name }}: {{ x.display_status|status_label }}"></i>{% endfor %}</span>
+{%- endmacro %}
 {% block content %}
 {% set o = g.user.office %}
-<div class="dash-head">
-  <div><h1>Review queue</h1>
-    <p>{{ o.name }}{% if g.user.scope_department %} · {{ g.user.scope_department.name }}{% elif g.user.scope_faculty %} · {{ g.user.scope_faculty.name }}{% endif %}. Review proof, then approve, reject with a reason, or request a re-upload.</p></div>
+<div class="m-head">
+  <div><span class="flag">{{ icon('inbox', 13) }} {{ o.name }}{% if g.user.scope_department %} · {{ g.user.scope_department.name }}{% elif g.user.scope_faculty %} · {{ g.user.scope_faculty.name }}{% endif %}</span>
+    <h1>Review queue</h1>
+    <p>Review each student's proof, then approve, reject with a reason, or ask for a re-upload.</p></div>
   <div class="actions"><a class="btn" href="{{ url_for('officer.queue') }}">{{ icon('layers', 15) }} All records</a><a class="btn" href="{{ url_for('officer.history') }}">{{ icon('history', 15) }} My decisions</a></div>
 </div>
-<div class="kpis">
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Pending review</span><span class="kpi-ic warn">{{ icon('inbox', 17) }}</span></div><div class="kpi-value">{{ stats.pending }}</div><div class="kpi-foot">waiting for {{ o.name }}</div></div>
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Approved today</span><span class="kpi-ic">{{ icon('check-circle', 17) }}</span></div><div class="kpi-value">{{ stats.approved_today }}</div><div class="kpi-foot">signed by your office</div></div>
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Past {{ sla }}h SLA</span><span class="kpi-ic {{ 'bad' if stats.overdue else 'info' }}">{{ icon('clock', 17) }}</span></div><div class="kpi-value">{{ stats.overdue }}</div><div class="kpi-foot">{{ 'oldest first in the list below' if stats.overdue else 'all within target' }}</div></div>
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Sent back</span><span class="kpi-ic bad">{{ icon('flag', 17) }}</span></div><div class="kpi-value">{{ stats.flagged }}</div><div class="kpi-foot">awaiting student correction</div></div>
+
+<div class="m-stats">
+  <div class="m-stat feature"><span class="m-stat-label">Waiting for you</span><b>{{ stats.pending }}</b><span class="m-stat-foot">{{ 'oldest first' if stats.pending else 'queue is clear' }}</span>{{ icon('inbox', 64, 'm-stat-art') }}</div>
+  <div class="m-stat"><span class="m-stat-ic ok">{{ icon('check-circle', 17) }}</span><div><b>{{ stats.approved_today }}</b><span>Approved today</span></div></div>
+  <div class="m-stat"><span class="m-stat-ic {{ 'bad' if stats.overdue else 'idle' }}">{{ icon('clock', 17) }}</span><div><b>{{ stats.overdue }}</b><span>Past {{ sla }}h SLA</span></div></div>
+  <div class="m-stat"><span class="m-stat-ic warn">{{ icon('flag', 17) }}</span><div><b>{{ stats.flagged }}</b><span>Sent back to students</span></div></div>
 </div>
 
 <div class="ws">
   {# ------------------------------------------------------------ queue list #}
   <section class="card ws-list" aria-label="Pending applications">
-    <div class="row-between"><h2 style="font-size:16px">Pending Applications</h2><span class="xs muted">Showing {{ page.items|length }} of {{ page.total }}</span></div>
+    <div class="ws-list-head"><h2>Students</h2><span class="count-pill">{{ page.total }}</span></div>
     <form class="input-icon search" method="get" action="{{ url_for('officer.dashboard') }}">{{ icon('search', 16) }}
-      <input class="input" style="height:40px;background:var(--surface-2)" name="q" value="{{ q }}" placeholder="Search by student name or matric…" aria-label="Search pending applications"></form>
+      <input class="input" name="q" value="{{ q }}" placeholder="Search name or matric…" aria-label="Search pending applications"></form>
+    <div class="q-list">
     {% for item in page.items %}{% set st = item.request.student %}{% set rq = item.request %}
       {% set age_h = ((now_dt - item.activated_at).total_seconds() / 3600) if item.activated_at else 0 %}
-      {% set cleared = rq.decisions|selectattr('status','equalto','approved')|list|length %}
       <a class="q-item {{ 'active' if d and item.id == d.id }}" href="{{ url_for('officer.review', decision_id=item.id, q=q or None, page=page.page if page.page > 1 else None) }}">
-        <div class="q-top"><span class="q-name">{{ st.user.full_name }}</span>
-          {% if d and item.id == d.id %}<span class="badge b-pending">Active Item</span>
-          {% elif item.student_response %}<span class="badge b-rejected plain">Resubmitted</span>
-          {% else %}<span class="badge b-pending plain">Pending</span>{% endif %}</div>
-        <div class="q-meta">
-          <span>Matric: <span class="mono" style="color:var(--ink-2)">{{ st.matric_no }}</span></span><span class="r">{{ st.department.name }}</span>
-          <span>Received: <span class="mono">{{ item.activated_at|dt('%d %b, %H:%M') }}</span></span>
-          <span class="r">{% if age_h > sla %}<span class="late">Over SLA</span>{% elif item.student_response %}<span class="late" style="color:var(--bad)">Revised upload</span>{% else %}<span class="units">{{ cleared }}/{{ rq.decisions|length }} units clear</span>{% endif %}</span>
+        <span class="avatar tone-{{ st.user.full_name|tone }}">{{ st.user.initials }}</span>
+        <div class="q-body">
+          <div class="q-top"><span class="q-name">{{ st.user.full_name|person }}</span><span class="q-age {{ 'late' if age_h > sla }}">{{ age(age_h) }}</span></div>
+          <div class="q-sub"><span class="mono">{{ st.matric_no }}</span> · {{ st.department.name }}</div>
+          <div class="q-foot">{{ dots(rq.decisions, item.id) }}
+            {% if age_h > sla %}<span class="pill bad">{{ icon('clock', 12) }} Over SLA</span>
+            {% elif item.student_response %}<span class="pill warn">{{ icon('refresh', 12) }} Resubmitted</span>
+            {% else %}<span class="pill">{{ icon('hourglass', 12) }} New</span>{% endif %}</div>
         </div>
       </a>
     {% else %}
       {{ empty('check-circle', 'Queue is clear' if not q else 'No matches', 'New requests appear as students reach your stage.' if not q else 'Try another name or matric number.') }}
     {% endfor %}
+    </div>
     {% if page.pages > 1 %}
     <div class="pager" style="padding:12px 0 0;border:0">
       {% if page.has_prev %}<a class="btn btn-sm" href="{{ url_for('officer.dashboard', page=page.prev_num, q=q or None) }}">Previous</a>{% else %}<span class="btn btn-sm" style="opacity:.4">Previous</span>{% endif %}
@@ -52,54 +59,62 @@
   <section class="card inspect" aria-label="Application inspection">
   {% if d %}
     {% set s = req.student %}
-    <div class="inspect-head">
-      <div style="min-width:0"><div class="eyebrow">Application inspection</div>
-        <h2>{{ s.user.full_name }}</h2>
-        <div class="sub"><span class="mono">{{ s.matric_no }}</span><span class="dot"></span>{{ s.department.name }}<span class="dot"></span>{{ s.programme }}<span class="dot"></span>{{ s.level }} level</div></div>
-      <div style="text-align:right"><div class="mono small">{{ req.reference }}</div>
-        {% if registry_ok %}<div class="verified-badge">{{ icon('check-circle', 14) }} Registry Verified</div>{% else %}<div class="verified-badge" style="color:var(--warn)">{{ icon('alert', 14) }} Not in registry</div>{% endif %}</div>
-    </div>
-
     {% set cleared = req.decisions|selectattr('status','equalto','approved')|list|length %}
     {% set age_h = ((now_dt - d.activated_at).total_seconds() / 3600) if d.activated_at else 0 %}
-    <div class="panel" style="margin-top:22px">
-      <div class="row-between"><h3 style="font-size:15.5px">{{ req.category.name }} clearance · {{ d.office.name }} check</h3>
-        {% if d.status == 'pending' %}{% if age_h > sla %}<span class="badge b-rejected plain">Past {{ sla }}h SLA</span>{% else %}<span class="badge b-approved plain">Within SLA</span>{% endif %}{% else %}{{ badge(d.display_status) }}{% endif %}</div>
-      <div class="panel-grid">
-        <div><div class="k">Units cleared</div><div class="v">{{ cleared }} of {{ req.decisions|length }}</div></div>
-        <div><div class="k">Documents</div><div class="v">{{ req.documents|length }} files</div></div>
-        <div><div class="k">In your queue</div><div class="v mono">{% if age_h < 1 %}&lt; 1h{% elif age_h < 48 %}{{ age_h|round|int }}h{% else %}{{ (age_h / 24)|round|int }} days{% endif %}</div></div>
-        <div><div class="k">Contact</div><div class="v mono" style="font-size:12.5px">{{ req.phone or s.user.phone or '—' }}</div></div>
+    <div class="ins-banner">
+      <span class="avatar xl tone-{{ s.user.full_name|tone }}">{{ s.user.initials }}</span>
+      <div class="ins-who">
+        <span class="flag on-dark">{{ req.category.name }} clearance · {{ d.office.name }}</span>
+        <h2>{{ s.user.full_name|person }}</h2>
+        <div class="ins-sub"><span class="mono">{{ s.matric_no }}</span><i></i>{{ s.department.name }}<i></i>{{ s.programme }}<i></i>{{ s.level }} level</div>
       </div>
-      {% if req.reason or req.destination %}<p class="small" style="margin-top:14px;color:var(--ink-2)">{% if req.destination %}<b>Destination:</b> {{ req.destination }}. {% endif %}{{ req.reason }}</p>{% endif %}
+      <div class="ins-ref">
+        <span class="mono">{{ req.reference }}</span>
+        {% if registry_ok %}<span class="pill ok">{{ icon('check-circle', 13) }} Registry verified</span>{% else %}<span class="pill warn">{{ icon('alert', 13) }} Not in registry</span>{% endif %}
+        {% if d.status == 'pending' %}{% if age_h > sla %}<span class="pill bad">{{ icon('clock', 13) }} Past {{ sla }}h SLA</span>{% else %}<span class="pill ok">{{ icon('clock', 13) }} Within SLA</span>{% endif %}{% endif %}
+      </div>
     </div>
+
+    <div class="ins-body">
+    <div class="ins-stats">
+      <div><span class="k">Offices cleared</span><span class="v">{{ cleared }}<small> / {{ req.decisions|length }}</small></span>{{ dots(req.decisions, d.id) }}</div>
+      <div><span class="k">Documents</span><span class="v">{{ req.documents|length }}<small> files</small></span></div>
+      <div><span class="k">In your queue</span><span class="v">{{ age(age_h) }}</span></div>
+      <div><span class="k">Contact</span><span class="v mono sm">{{ req.phone or s.user.phone or '—' }}</span></div>
+    </div>
+    {% if req.reason or req.destination %}<p class="ins-note">{% if req.destination %}<b>Destination:</b> {{ req.destination }}. {% endif %}{{ req.reason }}</p>{% endif %}
 
     {% if d.student_response and d.status == 'pending' %}
     <div class="alert" style="margin-top:16px">{{ icon('refresh') }}<div><strong>Resubmitted after a rejection:</strong> “{{ d.student_response }}”</div></div>
     {% endif %}
 
-    <h3 class="block-title">Submitted Supporting Proof</h3>
+    <div class="m-section"><h3>Supporting proof</h3><span class="muted small">{{ req.documents|length }} file{{ 's' if req.documents|length != 1 }}</span></div>
     {% set mine = req.documents|selectattr('requirement')|selectattr('requirement.office_id', 'equalto', d.office_id)|list %}
+    <div class="doc-grid">
     {% for doc in mine + (req.documents|reject('in', mine)|list) %}
-      <div class="doc-row">
-        <span class="doc-ic">{{ icon('file', 19) }}</span>
-        <div style="min-width:0"><div class="doc-name">{{ doc.original_name }}</div>
-          <div class="doc-meta">{{ doc.doc_type }} · {{ doc.size_label }} · {{ doc.uploaded_at|dt('%d %b %Y') }}{% if doc in mine %} · <b style="color:var(--brand)">For your office</b>{% endif %}</div></div>
+      {% set ext = (doc.original_name.rsplit('.', 1)[-1] if '.' in doc.original_name else 'file')|lower %}
+      <div class="doc-tile {{ 'mine' if doc in mine }}">
+        <span class="doc-type {{ 'pdf' if ext == 'pdf' else 'img' }}">{{ ext|upper }}</span>
+        <div class="doc-info">
+          <div class="doc-kind">{{ doc.doc_type }}{% if doc in mine %} <span class="flag sm">Your office</span>{% endif %}</div>
+          <div class="doc-name" title="{{ doc.original_name }}">{{ doc.original_name }}</div>
+          <div class="doc-meta">{{ doc.size_label }} · {{ doc.uploaded_at|dt('%d %b %Y') }}</div>
+        </div>
         <div class="doc-actions">
-          <a class="btn btn-sm" href="{{ url_for('account.document', doc_id=doc.id) }}" target="_blank" rel="noopener">{{ icon('eye', 14) }} View</a>
-          <a class="btn btn-sm" href="{{ url_for('account.document', doc_id=doc.id, download=1) }}">{{ icon('download', 14) }} Download</a>
+          <a class="icon-btn" href="{{ url_for('account.document', doc_id=doc.id) }}" target="_blank" rel="noopener" aria-label="View {{ doc.doc_type }}" title="View">{{ icon('eye', 17) }}</a>
+          <a class="icon-btn" href="{{ url_for('account.document', doc_id=doc.id, download=1) }}" aria-label="Download {{ doc.doc_type }}" title="Download">{{ icon('download', 17) }}</a>
         </div>
       </div>
     {% else %}<p class="small muted">No documents uploaded.</p>{% endfor %}
+    </div>
 
-    <hr style="margin:26px 0 0">
     {% if d.status == 'pending' %}
-    <form method="post" action="{{ url_for('officer.review', decision_id=d.id) }}" id="decision">
+    <form method="post" action="{{ url_for('officer.review', decision_id=d.id) }}" id="decision" class="decision-card">
       {{ csrf_field() }}
-      <h3 class="block-title">Record Clearance Decision</h3>
-      <p class="decision-meta">Your decision will be recorded with timestamp <span class="mono">{{ now_dt.strftime('%Y-%m-%d %H:%M') }}</span> under identity <b>{{ g.user.full_name }} ({{ o.name }})</b>.</p>
-      <label for="comment">Official audit notes / student remarks <span class="muted" style="font-weight:400">(required when rejecting or requesting corrections)</span></label>
-      <textarea class="input" id="comment" name="comment" rows="4" style="margin-top:8px" placeholder="e.g. Verified against the bursary ledger. All fees settled for the 2021–2026 sessions."></textarea>
+      <div class="m-section" style="margin-top:0"><h3>Record your decision</h3></div>
+      <p class="decision-meta">Logged at <span class="mono">{{ now_dt.strftime('%Y-%m-%d %H:%M') }}</span> as <b>{{ g.user.full_name|person }} ({{ o.name }})</b>.</p>
+      <label for="comment">Notes for the student and the audit log <span class="muted" style="font-weight:400">(required when rejecting or asking for corrections)</span></label>
+      <textarea class="input" id="comment" name="comment" rows="3" style="margin-top:8px" placeholder="e.g. Verified against the library ledger. No outstanding books."></textarea>
       <div class="error-text" id="decision-error" hidden></div>
       {% if req.category.requirements %}
       <button type="button" class="link" id="show-missing" style="background:none;border:0;padding:0;margin-top:10px;cursor:pointer">{{ icon('flag', 13) }} Flag specific documents</button>
@@ -114,32 +129,35 @@
       </div>
     </form>
     {% else %}
-      <h3 class="block-title">Decision recorded</h3>
-      <p class="small muted">{{ d.display_status|status_label }} <span class="mono">{{ d.decided_at|dt }}</span>{% if d.officer %} by {{ d.officer.full_name }}{% endif %}. Decisions are locked once recorded; a rejected request returns to the queue if the student resubmits.</p>
+      <div class="m-section"><h3>Decision recorded</h3></div>
+      <p class="small muted">{{ d.display_status|status_label }} <span class="mono">{{ d.decided_at|dt }}</span>{% if d.officer %} by {{ d.officer.full_name|person }}{% endif %}. Decisions are locked once recorded; a rejected request returns to the queue if the student resubmits.</p>
       {% if d.comment %}<div class="office-note {{ 'warn' if d.display_status == 'reupload' else ('bad' if d.status == 'rejected') }}">{{ d.comment }}</div>{% endif %}
     {% endif %}
 
-    <h3 class="block-title">Other units</h3>
+    <div class="m-section"><h3>Other offices</h3><span class="muted small">{{ cleared }} of {{ req.decisions|length }} cleared</span></div>
     <div class="unit-list">
       {% for x in req.decisions if x.id != d.id %}
         <div class="unit-item"><span class="unit-name" title="{{ x.office.name }}">{{ icon(office_icon(x.office), 15) }}<span>{{ x.office.name }}</span></span>{{ badge(x.display_status, {'pending': 'Pending', 'waiting': 'Queued', 'reupload': 'Re-upload'}.get(x.display_status)) }}</div>
       {% endfor %}
     </div>
 
-    <h3 class="block-title">Audit history</h3>
+    <div class="m-section"><h3>Audit history</h3></div>
     <ul class="timeline">
       {% for l in history %}
         <li><span class="tl-dot {{ l.action }}"></span>
           <div class="tl-title">{{ l.decision.office.name }} · {{ l.action|status_label if l.action in ('approved','rejected','reupload') else l.action|title }}</div>
-          <div class="tl-meta">{{ l.created_at|dt }}{% if l.actor %} · {{ l.actor.full_name }}{% endif %}</div>
+          <div class="tl-meta">{{ l.created_at|dt }}{% if l.actor %} · {{ l.actor.full_name|person }}{% endif %}</div>
           {% if l.comment and l.action != 'activated' %}<div class="tl-body">{{ l.comment }}</div>{% endif %}</li>
       {% endfor %}
     </ul>
+    </div>
   {% else %}
+    <div class="ins-body">
     {% call empty('check-circle', "You're all caught up", 'No applications are waiting for ' ~ o.name ~ '. New requests appear here automatically.') %}
       <a class="btn" style="margin-top:14px" href="{{ url_for('officer.queue') }}">Browse all records</a>
     {% endcall %}
     {% for a in announcements %}<div class="panel" style="margin-top:12px"><div class="row" style="gap:8px">{{ icon('megaphone', 15) }}<h3>{{ a.title }}</h3></div><p class="small" style="margin-top:6px;color:var(--ink-2)">{{ a.body }}</p></div>{% endfor %}
+    </div>
   {% endif %}
   </section>
 </div>

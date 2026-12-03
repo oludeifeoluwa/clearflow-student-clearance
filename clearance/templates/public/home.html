@@ -151,12 +151,14 @@
       <p class="sub" data-reveal style="--d:1">Each desk sees only the students it's responsible for, reviews your documents, and records its decision with a name and a timestamp.</p>
     </div>
     <div class="bento">
+      {% set wides = {8: (1, 6, 7, 8), 7: (1, 6, 7), 6: (1, 6), 5: (1, 2, 5)}.get(offices|length, (1,)) %}
       {% for o in offices %}
-      <div class="office-tile {{ 'wide' if loop.index in (1, 8) }}" data-reveal style="--d:{{ loop.index0 % 4 }}" tabindex="0">
-        <span class="ot-n">{{ '%02d'|format(loop.index) }}</span>
-        <span class="ot-i">{{ icon(office_icon(o), 20) }}</span>
+      <div class="office-tile t-{{ loop.index0 % 6 }} {{ 'wide' if loop.index in wides }} {{ 'feature' if loop.first or loop.last }}" data-reveal style="--d:{{ loop.index0 % 4 }}" tabindex="0">
+        <div class="ot-top"><span class="ot-i">{{ icon(office_icon(o), 20) }}</span><span class="ot-code">{{ o.code }}</span></div>
         <h3>{{ o.name }}</h3>
         <p>{{ o.description }}</p>
+        <span class="ot-scope">{{ icon('check-circle', 13) }} {{ o.scope|title }} desk</span>
+        {{ icon(office_icon(o), 150, 'ot-art') }}
       </div>
       {% endfor %}
     </div>

@@ -89,6 +89,17 @@ def create_app(config_class=Config):
     def _status_label(value):
         return STATUS_LABELS.get(value, value.replace("_", " ").title())
 
+    @app.template_filter("person")
+    def _person(name):
+        """Display names typed in all lower or all upper case in title case."""
+        name = name or ""
+        return name.title() if name.islower() or name.isupper() else name
+
+    @app.template_filter("tone")
+    def _tone(seed):
+        """A stable avatar colour (0-5) for a person, so the same student always looks the same."""
+        return sum(ord(c) for c in str(seed or "")) % 6
+
     @app.template_filter("dt")
     def _dt(value, fmt="%d %b %Y, %H:%M"):
         return value.strftime(fmt) if value else "—"

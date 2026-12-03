@@ -5,7 +5,7 @@
   <a href="{{ url_for(endpoint, **kwargs) }}" class="side-link {{ 'active' if (match and ep.startswith(match)) or ep == endpoint }}" data-tip="{{ label }}{% if count %} ({{ count }}){% endif %}">{{ icon(ic, 18) }}<span>{{ label }}</span>{% if count %}<span class="count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 {% block body_class %}app-body{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('css/shell.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/shell.css') }}"><link rel="stylesheet" href="{{ asset('css/mission.css') }}">{% endblock %}
 {% block body %}
 {% set role = g.user.role %}
 {% set logo_sub = {'student': 'Student Portal', 'officer': 'Officer Workspace', 'admin': 'Administration'}[role] %}
@@ -54,11 +54,11 @@
     </nav>
 
     <div class="side-foot">
-      <div class="side-session" data-tip="{{ current_session }} session · {{ 'Clearance window open' if role == 'student' else institution }}"><span class="dot"></span><div><b>{{ current_session }} session</b><span>{{ 'Clearance window open' if role == 'student' else institution }}</span></div></div>
+      <div class="side-session" data-tip="{{ current_session }} session · {{ 'Clearance window open' if role == 'student' else institution }}">{{ icon('calendar', 18) }}<div><b>{{ current_session }} session</b><span>{{ 'Clearance window open' if role == 'student' else institution }}</span></div></div>
       <details class="me-menu up">
         <summary class="side-user">
-          <span class="avatar {{ 'solid' if role != 'student' }}">{{ g.user.initials }}</span>
-          <span class="who"><b>{{ g.user.full_name }}</b><span>{% if g.user.student %}{{ g.user.student.matric_no }}{% else %}{{ g.user.position or role|title }}{% endif %}</span></span>
+          <span class="avatar tone-{{ g.user.full_name|tone }}">{{ g.user.initials }}</span>
+          <span class="who"><b>{{ g.user.full_name|person }}</b><span>{% if g.user.student %}{{ g.user.student.matric_no }}{% else %}{{ g.user.position or role|title }}{% endif %}</span></span>
           {{ icon('chevron-down', 15) }}
         </summary>
         <div class="menu">
@@ -85,7 +85,7 @@
       {% endif %}
       <div class="topbar-right">
         <a class="icon-btn" href="{{ url_for('account.notifications') }}" aria-label="Notifications ({{ unread_count }} unread)">{{ icon('bell') }}{% if unread_count %}<span class="dot"></span>{% endif %}</a>
-        <span class="topbar-avatar avatar {{ 'solid' if role != 'student' }}" title="{{ g.user.full_name }}">{{ g.user.initials }}</span>
+        <span class="topbar-avatar avatar tone-{{ g.user.full_name|tone }}" title="{{ g.user.full_name|person }}">{{ g.user.initials }}</span>
       </div>
     </header>
     <main class="page {% block page_class %}{% endblock %}" id="main">

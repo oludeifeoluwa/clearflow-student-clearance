@@ -192,6 +192,41 @@ def save_upload(req, owner, file_storage, doc_type, requirement=None):
     return doc
 
 
+PHOTO_SIZE = 320
+PHOTO_MAX_MB = 5
+
+
+def process_photo(file_storage):
+    """Check an uploaded picture and return it as a square JPEG of PHOTO_SIZE pixels.
+
+    Re-encoding drops EXIF metadata (including GPS location) and anything hidden inside the file.
+    """
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    if not file_storage or not file_storage.filename:
+        raise WorkflowError("Choose a photo to upload.")
+    data = file_storage.read()
+    if not data:
+        raise WorkflowError("The file is empty.")
+    if len(data) > PHOTO_MAX_MB * 1024 * 1024:
+        raise WorkflowError(f"Photos must be {PHOTO_MAX_MB} MB or smaller.")
+    try:
+        img = Image.open(io.BytesIO(data))
+        if img.format not in ("JPEG", "PNG", "WEBP"):
+            raise WorkflowError("Upload a JPG, PNG or WebP photo.")
+        if img.width * img.height > 40_000_000:
+            raise WorkflowError("That photo is too large. Use one under 40 megapixels.")
+        img = ImageOps.exif_transpose(img)
+        img = ImageOps.fit(img.convert("RGB"), (PHOTO_SIZE, PHOTO_SIZE), Image.Resampling.LANCZOS)
+    except WorkflowError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise WorkflowError("That file isn't a photo we can read. Upload a JPG, PNG or WebP image.")
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=86, optimize=True)
+    return out.getvalue()
+
+
 def delete_document(doc):
     path = os.path.join(current_app.config["UPLOAD_FOLDER"], doc.stored_name)
     db.session.delete(doc)

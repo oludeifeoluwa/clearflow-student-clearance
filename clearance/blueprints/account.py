@@ -1,14 +1,15 @@
 """Pages shared by every signed-in role: notifications, password, secure document access."""
 import io
 import os
+from datetime import datetime
 
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
                    request, send_file, send_from_directory, url_for)
 
 from ..extensions import db
-from ..models import Document, Notification
+from ..models import Document, Notification, ProfilePhoto, User
 from ..security import audit, login_required, password_problems
-from ..services import officer_decisions_query
+from ..services import WorkflowError, officer_decisions_query, process_photo
 
 bp = Blueprint("account", __name__)
 
@@ -63,6 +64,56 @@ def change_password():
             flash("Password changed.", "success")
             return redirect(url_for("account.change_password"))
     return render_template("shared/password.html", error=error)
+
+
+def _photo_return():
+    """Back to the page the photo form sits on."""
+    return url_for("student.profile") if g.user.role == "student" else url_for("account.change_password")
+
+
+@bp.route("/account/photo", methods=["POST"])
+@login_required
+def upload_photo():
+    try:
+        data = process_photo(request.files.get("photo"))
+    except WorkflowError as exc:
+        flash(str(exc), "danger")
+        return redirect(_photo_return())
+    if g.user.photo:
+        g.user.photo.content = data
+        g.user.photo.updated_at = datetime.now()
+    else:
+        g.user.photo = ProfilePhoto(content=data)
+    audit("profile.photo_updated", "user", g.user.id)
+    db.session.commit()
+    flash("Profile photo updated.", "success")
+    return redirect(_photo_return())
+
+
+@bp.route("/account/photo/remove", methods=["POST"])
+@login_required
+def remove_photo():
+    if g.user.photo:
+        g.user.photo = None
+        audit("profile.photo_removed", "user", g.user.id)
+        db.session.commit()
+        flash("Profile photo removed.", "success")
+    return redirect(_photo_return())
+
+
+@bp.route("/account/photo/<int:uid>")
+@login_required
+def photo(uid):
+    # Students see only their own photo; staff see everyone's (queues, user lists, reviews).
+    if uid != g.user.id and g.user.role not in ("officer", "admin"):
+        abort(403)
+    user = db.get_or_404(User, uid)
+    if not user.photo:
+        abort(404)
+    resp = send_file(io.BytesIO(user.photo.content), mimetype="image/jpeg", max_age=0)
+    # URLs carry ?v=<version>, so each version can be cached privately for a year.
+    resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+    return resp
 
 
 def can_view_document(user, doc):

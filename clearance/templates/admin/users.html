@@ -20,7 +20,7 @@
     <thead><tr><th>User</th><th>Role</th><th class="hide-sm">Assignment</th><th class="hide-sm">Last sign-in</th><th>Status</th><th></th></tr></thead>
     <tbody>{% for u in page.items %}
       <tr class="clickable" data-href="{{ url_for('admin.user_edit', uid=u.id) }}">
-        <td><div class="person"><span class="avatar">{{ u.initials }}</span><div><a class="t-title" style="color:inherit" href="{{ url_for('admin.user_edit', uid=u.id) }}">{{ u.full_name }}</a><div class="t-sub">{{ u.email }}</div></div></div></td>
+        <td><div class="person">{{ avatar(u) }}<div><a class="t-title" style="color:inherit" href="{{ url_for('admin.user_edit', uid=u.id) }}">{{ u.full_name }}</a><div class="t-sub">{{ u.email }}</div></div></div></td>
         <td><span class="tag">{{ u.role|title }}</span></td>
         <td class="hide-sm small">{% if u.student %}<span class="mono">{{ u.student.matric_no }}</span> · {{ u.student.department.code }}{% elif u.office %}{{ u.office.name }}{% if u.scope_department %} · {{ u.scope_department.code }}{% elif u.scope_faculty %} · {{ u.scope_faculty.code }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="hide-sm t-sub">{{ u.last_login_at|ago if u.last_login_at else 'Never' }}</td>

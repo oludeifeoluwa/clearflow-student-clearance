@@ -375,3 +375,46 @@ def test_forgot_password_is_honest_when_email_is_off(client, app):
     assert "aren't switched on" in page
     r = client.post("/forgot-password", data={"identifier": "21010306001"}, follow_redirects=True)
     assert "available on this portal yet" in r.get_data(as_text=True)
+
+
+def _photo_bytes(size=(900, 600), fmt="PNG"):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", size, (90, 63, 145)).save(buf, fmt)
+    return buf.getvalue()
+
+
+def test_profile_photo_upload_view_and_remove(client, app):
+    from PIL import Image
+    login(client, "21010306001")
+    me = User.query.filter_by(email=Student.query.filter_by(matric_no="21010306001").first().user.email).first()
+    r = client.post("/account/photo", data={"photo": (io.BytesIO(_photo_bytes()), "me.png")},
+                    content_type="multipart/form-data", follow_redirects=True)
+    assert "Profile photo updated" in r.get_data(as_text=True)
+    db.session.refresh(me)
+    assert me.photo is not None
+    img = Image.open(io.BytesIO(me.photo.content))
+    assert (img.format, img.size) == ("JPEG", (320, 320))  # re-encoded and cropped square
+    assert f"/account/photo/{me.id}?v=" in client.get("/student/profile").get_data(as_text=True)
+    assert client.get(f"/account/photo/{me.id}").status_code == 200
+
+    # Another student can't fetch it; an officer can.
+    login(client, "21010306014")
+    assert client.get(f"/account/photo/{me.id}").status_code == 403
+    login(client, "bursary@mtu.edu.ng")
+    assert client.get(f"/account/photo/{me.id}").status_code == 200
+
+    login(client, "21010306001")
+    client.post("/account/photo/remove")
+    db.session.expire_all()
+    assert db.session.get(User, me.id).photo is None
+
+
+def test_profile_photo_rejects_non_images(client):
+    login(client, "21010306001")
+    r = client.post("/account/photo", data={"photo": (io.BytesIO(PDF), "photo.jpg")},
+                    content_type="multipart/form-data", follow_redirects=True)
+    assert "a photo we can read" in r.get_data(as_text=True)
+    r = client.post("/account/photo", data={"photo": (io.BytesIO(_photo_bytes(fmt="GIF")), "a.gif")},
+                    content_type="multipart/form-data", follow_redirects=True)
+    assert "JPG, PNG or WebP" in r.get_data(as_text=True)

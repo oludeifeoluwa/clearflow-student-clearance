@@ -134,6 +134,7 @@ class User(TimestampMixin, db.Model):
     position = db.Column(db.String(100), default="")
 
     student = db.relationship("Student", back_populates="user", uselist=False)
+    photo = db.relationship("ProfilePhoto", uselist=False, cascade="all, delete-orphan")
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -145,6 +146,11 @@ class User(TimestampMixin, db.Model):
     def initials(self):
         parts = [p for p in self.full_name.split() if p]
         return "".join(p[0] for p in parts[:2]).upper() or "?"
+
+    @property
+    def photo_version(self):
+        """Changes whenever the photo does, so browsers can cache each version forever."""
+        return int(self.photo.updated_at.timestamp()) if self.photo else None
 
     @property
     def first_name(self):
@@ -276,6 +282,13 @@ class DecisionLog(TimestampMixin, db.Model):
     comment = db.Column(db.Text, default="")
     decision = db.relationship("ClearanceDecision", back_populates="logs")
     actor = db.relationship("User")
+
+
+class ProfilePhoto(db.Model):
+    """A user's profile picture: a 320px square JPEG, re-encoded on upload (no EXIF or location data)."""
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    content = db.orm.deferred(db.Column(db.LargeBinary, nullable=False))
+    updated_at = db.Column(db.DateTime, default=now, onupdate=now, nullable=False)
 
 
 class Document(db.Model):

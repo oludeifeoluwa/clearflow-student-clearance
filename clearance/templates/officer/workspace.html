@@ -32,7 +32,7 @@
     {% for item in page.items %}{% set st = item.request.student %}{% set rq = item.request %}
       {% set age_h = ((now_dt - item.activated_at).total_seconds() / 3600) if item.activated_at else 0 %}
       <a class="q-item {{ 'active' if d and item.id == d.id }}" href="{{ url_for('officer.review', decision_id=item.id, q=q or None, page=page.page if page.page > 1 else None) }}">
-        <span class="avatar tone-{{ st.user.full_name|tone }}">{{ st.user.initials }}</span>
+        {{ avatar(st.user) }}
         <div class="q-body">
           <div class="q-top"><span class="q-name">{{ st.user.full_name|person }}</span><span class="q-age {{ 'late' if age_h > sla }}">{{ age(age_h) }}</span></div>
           <div class="q-sub"><span class="mono">{{ st.matric_no }}</span> · {{ st.department.name }}</div>
@@ -62,7 +62,7 @@
     {% set cleared = req.decisions|selectattr('status','equalto','approved')|list|length %}
     {% set age_h = ((now_dt - d.activated_at).total_seconds() / 3600) if d.activated_at else 0 %}
     <div class="ins-banner">
-      <span class="avatar xl tone-{{ s.user.full_name|tone }}">{{ s.user.initials }}</span>
+      {{ avatar(s.user, "xl") }}
       <div class="ins-who">
         <span class="flag on-dark">{{ req.category.name }} clearance · {{ d.office.name }}</span>
         <h2>{{ s.user.full_name|person }}</h2>

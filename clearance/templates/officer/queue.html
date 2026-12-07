@@ -16,7 +16,7 @@
     <thead><tr><th>Student</th><th class="hide-sm">Department</th><th class="hide-sm">Type</th><th>Reference</th><th>{{ 'Waiting' if status == 'pending' else 'Decided' }}</th><th>Status</th></tr></thead>
     <tbody>{% for d in page.items %}{% set s = d.request.student %}
       <tr class="clickable" data-href="{{ url_for('officer.review', decision_id=d.id) }}">
-        <td><div class="person"><span class="avatar">{{ s.user.initials }}</span><div><a class="t-title" style="color:inherit" href="{{ url_for('officer.review', decision_id=d.id) }}">{{ s.user.full_name }}</a><div class="t-sub mono">{{ s.matric_no }}</div></div></div></td>
+        <td><div class="person">{{ avatar(s.user) }}<div><a class="t-title" style="color:inherit" href="{{ url_for('officer.review', decision_id=d.id) }}">{{ s.user.full_name }}</a><div class="t-sub mono">{{ s.matric_no }}</div></div></div></td>
         <td class="hide-sm"><div class="small">{{ s.department.name }}</div><div class="t-sub">{{ s.level }} level</div></td>
         <td class="hide-sm small">{{ d.request.category.name }}</td>
         <td class="mono small">{{ d.request.reference }}</td>

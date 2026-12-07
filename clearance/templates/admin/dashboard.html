@@ -42,7 +42,7 @@
     <tr>
       <td class="num">{{ '%02d'|format(loop.index) }}</td>
       <td><div class="unit"><span class="unit-icon">{{ icon(office_icon(o.office), 17) }}</span><div><div class="t-title">{{ o.office.name }}</div><div class="t-sub">{{ o.office.scope|title }} scope{% if o.avg_hours is not none %} · avg {{ '%.0f'|format(o.avg_hours) }}h{% endif %}</div></div></div></td>
-      <td>{% if o.officer_list %}{% set first = o.officer_list[0] %}<div class="row" style="gap:8px"><span class="avatar tone-{{ first.full_name|tone }}" style="width:28px;height:28px;font-size:10.5px">{{ first.initials }}</span><span class="small">{{ first.full_name|person }}{% if o.officer_list|length > 1 %} <span class="muted">+ {{ o.officer_list|length - 1 }} more</span>{% endif %}</span></div>
+      <td>{% if o.officer_list %}{% set first = o.officer_list[0] %}<div class="row" style="gap:8px">{{ avatar(first, "", "width:28px;height:28px;font-size:10.5px") }}<span class="small">{{ first.full_name|person }}{% if o.officer_list|length > 1 %} <span class="muted">+ {{ o.officer_list|length - 1 }} more</span>{% endif %}</span></div>
         {% else %}<span class="small" style="color:var(--bad);font-weight:600">Unstaffed</span>{% endif %}</td>
       <td class="hide-sm small" style="max-width:240px;color:var(--ink-2)">{{ o.requirements|map(attribute='name')|join(', ') or '—' }}</td>
       <td><div class="row" style="gap:8px"><b class="mono" style="width:18px">{{ o.pending }}</b><div class="bar warn" style="width:60px"><span style="width:{{ 100 * o.pending / max_pending }}%"></span></div></div></td>

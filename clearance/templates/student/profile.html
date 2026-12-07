@@ -21,7 +21,7 @@
   </form>
   <aside class="card">
     <div class="card-body" style="text-align:center;padding-top:28px">
-      <span class="avatar" style="width:72px;height:72px;font-size:24px;margin:0 auto 12px">{{ g.user.initials }}</span>
+      {% include "shared/_photo.html" %}
       <h2>{{ g.user.full_name }}</h2><div class="mono muted small" style="margin-top:4px">{{ s.matric_no }}</div>
     </div>
     <div class="card-body" style="border-top:1px solid var(--line)"><dl class="dl" style="grid-template-columns:100px 1fr;font-size:13.5px">

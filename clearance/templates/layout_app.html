@@ -57,7 +57,7 @@
       <div class="side-session" data-tip="{{ current_session }} session · {{ 'Clearance window open' if role == 'student' else institution }}">{{ icon('calendar', 18) }}<div><b>{{ current_session }} session</b><span>{{ 'Clearance window open' if role == 'student' else institution }}</span></div></div>
       <details class="me-menu up">
         <summary class="side-user">
-          <span class="avatar tone-{{ g.user.full_name|tone }}">{{ g.user.initials }}</span>
+          {{ avatar(g.user) }}
           <span class="who"><b>{{ g.user.full_name|person }}</b><span>{% if g.user.student %}{{ g.user.student.matric_no }}{% else %}{{ g.user.position or role|title }}{% endif %}</span></span>
           {{ icon('chevron-down', 15) }}
         </summary>
@@ -85,7 +85,7 @@
       {% endif %}
       <div class="topbar-right">
         <a class="icon-btn" href="{{ url_for('account.notifications') }}" aria-label="Notifications ({{ unread_count }} unread)">{{ icon('bell') }}{% if unread_count %}<span class="dot"></span>{% endif %}</a>
-        <span class="topbar-avatar avatar tone-{{ g.user.full_name|tone }}" title="{{ g.user.full_name|person }}">{{ g.user.initials }}</span>
+        {{ avatar(g.user, "topbar-avatar") }}
       </div>
     </header>
     <main class="page {% block page_class %}{% endblock %}" id="main">

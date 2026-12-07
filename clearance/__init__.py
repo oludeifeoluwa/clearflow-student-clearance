@@ -6,7 +6,7 @@ from datetime import datetime
 
 import click
 from flask import Flask, g, render_template, request, url_for
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from .config import Config, INSTANCE_DIR
 from .extensions import db
@@ -99,6 +99,19 @@ def create_app(config_class=Config):
     def _tone(seed):
         """A stable avatar colour (0-5) for a person, so the same student always looks the same."""
         return sum(ord(c) for c in str(seed or "")) % 6
+
+    @app.template_global()
+    def avatar(user, cls="", style=""):
+        """A round avatar: the person's photo if they have one, otherwise their initials."""
+        if user is None:
+            return ""
+        tone = _tone(user.full_name)
+        attrs = f' style="{escape(style)}"' if style else ""
+        if user.photo_version:
+            src = url_for("account.photo", uid=user.id, v=user.photo_version)
+            return Markup(f'<span class="avatar has-photo {escape(cls)}"{attrs}>'
+                          f'<img src="{src}" alt="" loading="lazy" decoding="async"></span>')
+        return Markup(f'<span class="avatar tone-{tone} {escape(cls)}"{attrs}>{escape(user.initials)}</span>')
 
     @app.template_filter("dt")
     def _dt(value, fmt="%d %b %Y, %H:%M"):

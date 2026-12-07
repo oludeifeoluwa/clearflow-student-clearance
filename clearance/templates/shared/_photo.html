@@ -1,0 +1,15 @@
+{# Profile photo: the picture (or initials) with change and remove controls. #}
+<div class="photo-edit">
+  {{ avatar(g.user, "photo-lg") }}
+  <div class="photo-actions">
+    <form method="post" action="{{ url_for('account.upload_photo') }}" enctype="multipart/form-data">
+      {{ csrf_field() }}
+      <label class="btn btn-sm upload-btn">{{ icon('camera', 15) }}<span class="lbl">{{ 'Change photo' if g.user.photo else 'Add photo' }}</span>
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-autosubmit data-max="5" aria-label="Choose a profile photo"></label>
+    </form>
+    {% if g.user.photo %}<form method="post" action="{{ url_for('account.remove_photo') }}" data-confirm="Remove your profile photo?">
+      {{ csrf_field() }}<button class="btn btn-sm btn-ghost">Remove</button>
+    </form>{% endif %}
+  </div>
+  <div class="hint">JPG, PNG or WebP · up to 5 MB</div>
+</div>

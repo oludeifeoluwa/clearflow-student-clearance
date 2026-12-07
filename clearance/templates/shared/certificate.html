@@ -24,7 +24,7 @@
   <article class="certificate" aria-label="Clearance certificate">
     <div class="cert-watermark" aria-hidden="true">{{ icon('graduation', 170) }}</div>
     <div style="position:relative">
-      <div class="crest">{{ icon('graduation', 28) }}</div>
+      <img class="cert-crest" src="{{ asset('img/mtu-crest.png') }}" alt="Mountain Top University crest" width="114" height="80">
       <div class="board">{{ institution }} · Academic Registry &amp; Administrative Board</div>
       <div class="cert-h">Official Student Clearance Certificate</div>
       <p class="cert-p">This document certifies that the student named herein has fully discharged all financial, academic and property obligations to the University for {{ req.category.name|lower }} clearance.</p>

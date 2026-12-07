@@ -20,7 +20,7 @@
         {{ nav('student.dashboard', 'Dashboard', 'grid') }}
         {{ nav('account.notifications', 'Notifications', 'bell', count=unread_count) }}
         <div class="side-label">Clearance</div>
-        <a href="{{ url_for('student.applications') }}" class="side-link {{ 'active' if ep.startswith('student.') and ep not in ('student.dashboard','student.profile','student.certificate') }}" data-tip="My applications">{{ icon('clipboard', 18) }}<span>My applications</span></a>
+        <a href="{{ url_for('student.applications') }}" class="side-link {{ 'active' if ep.startswith('student.') and ep not in ('student.dashboard','student.profile','student.certificate','student.documents') }}" data-tip="My applications">{{ icon('clipboard', 18) }}<span>My applications</span></a>
         {% if latest and latest.reference and latest.status not in ('draft',) %}<a href="{{ url_for('student.documents', ref=latest.reference) }}" class="side-link {{ 'active' if ep == 'student.documents' }}" data-tip="Documents">{{ icon('folder', 18) }}<span>Documents</span></a>{% endif %}
         {% if latest and latest.status == 'completed' %}<a href="{{ url_for('student.certificate', ref=latest.reference) }}" class="side-link {{ 'active' if ep == 'student.certificate' }}" data-tip="Certificate">{{ icon('award', 18) }}<span>Certificate</span></a>{% endif %}
         <div class="side-label">Account</div>

@@ -36,7 +36,12 @@ services:
         sync: false
       - key: INSTITUTION_NAME
         value: Mountain Top University
-      # Optional real email delivery (leave unset to keep emails in the app only)
+      # Email delivery. Render's free plan blocks SMTP, so use Brevo's API key here
+      # and set MAIL_FROM to the sender address you verified in Brevo.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
       - key: MAIL_SERVER
         sync: false
       - key: MAIL_USERNAME

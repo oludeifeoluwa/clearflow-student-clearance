@@ -11,8 +11,8 @@ from ..models import Department, Faculty, InstitutionalRecord, Setting, Student,
 from ..security import (audit, email_token_matches, home_for, is_locked, login_required,
                         login_user, logout_user, password_problems, register_failed_login,
                         safe_path, verify_reset_token)
-from ..services import (email_check_available, mark_email_confirmed, password_reset_link,
-                        require_email_check, send_confirmation, send_email)
+from ..services import (email_check_available, email_configured, mark_email_confirmed,
+                        password_reset_link, require_email_check, send_confirmation, send_email)
 
 bp = Blueprint("auth", __name__)
 
@@ -154,7 +154,7 @@ def _send_confirmation(user):
     session["confirm_sent"] = time.time()
     if status == "failed":
         flash("We couldn't send your confirmation email. Try again in a minute.", "danger")
-    elif current_app.debug and not current_app.config.get("MAIL_SERVER"):
+    elif current_app.debug and not email_configured():
         flash(f'Development mode — email not configured. <a href="{link}">Confirm this email</a>.', "dev")
     else:
         flash(f"We sent a confirmation link to {user.email}.", "info")
@@ -188,21 +188,29 @@ def confirm_email(token):
 
 @bp.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
+    mail_on = email_configured()
+    if request.method == "POST" and not mail_on and not current_app.debug:
+        # Email isn't set up, so a reset link can never arrive: say so instead of pretending.
+        flash("Password reset emails aren't available on this portal yet. Ask the clearance desk "
+              "(a portal administrator) to set a new password for you.", "warning")
+        return redirect(url_for("auth.forgot_password"))
     if request.method == "POST":
         user = _find_user(request.form.get("identifier", ""))
         if user and user.is_active:
             link = password_reset_link(user)
-            send_email(user.email, "Reset your clearance portal password",
-                       f"Dear {user.full_name},\n\nUse this link within one hour to choose a new password:\n{link}\n\n"
-                       "If you didn't ask for this, you can ignore this email.")
+            sent = send_email(user.email, "Reset your clearance portal password",
+                              f"Dear {user.full_name},\n\nUse this link within one hour to choose a new password:\n{link}\n\n"
+                              "If you didn't ask for this, you can ignore this email.")
             audit("auth.reset_requested", "user", user.id, user=user)
             db.session.commit()
-            if current_app.debug and not current_app.config.get("MAIL_SERVER"):
+            if sent == "failed":
+                current_app.logger.warning("Password reset email for user %s could not be sent", user.id)
+            if current_app.debug and not mail_on:
                 flash(f'Development mode — email not configured. <a href="{link}">Open the reset link</a>.', "dev")
         # Same message either way so accounts can't be enumerated
         flash("If an account matches, a password reset link has been sent to its email address.", "info")
         return redirect(url_for("auth.forgot_password"))
-    return render_template("auth/forgot.html")
+    return render_template("auth/forgot.html", mail_on=mail_on)
 
 
 @bp.route("/reset-password/<token>", methods=["GET", "POST"])

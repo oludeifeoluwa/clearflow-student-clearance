@@ -16,7 +16,7 @@
       <label class="switch"><input type="checkbox" name="allow_registration" {{ 'checked' if values.allow_registration == '1' }}> Allow student self-registration</label>
       <label class="switch"><input type="checkbox" name="require_registry_match" {{ 'checked' if values.require_registry_match == '1' }}> Require a matching registry record to register</label>
       <label class="switch"><input type="checkbox" name="email_notifications" {{ 'checked' if values.email_notifications == '1' }}> Send email notifications to students</label>
-      <p class="hint">Email delivery: {% if mail_configured %}SMTP configured.{% else %}SMTP not configured — emails are saved to <span class="mono">instance/outbox</span>. Set <span class="mono">MAIL_SERVER</span> to send real email.{% endif %}</p>
+      <p class="hint">Email delivery: {% if mail_configured %}set up with {{ "Brevo" if config.BREVO_API_KEY else "SMTP" }}.{% else %}not set up. Emails are saved to <span class="mono">instance/outbox</span>. Set <span class="mono">BREVO_API_KEY</span> or <span class="mono">MAIL_SERVER</span> to send real email.{% endif %}</p>
     </div>
     <div class="card-foot" style="text-align:right"><button class="btn btn-primary">Save settings</button></div>
   </form>

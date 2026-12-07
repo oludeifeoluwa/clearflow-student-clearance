@@ -14,7 +14,7 @@ from ..models import (Announcement, AuditLog, Certificate, ClearanceCategory,
                       ClearanceDecision, ClearanceRequest, Department, DocumentRequirement,
                       Faculty, InstitutionalRecord, Office, Setting, Student, User, WorkflowStep)
 from ..security import audit, password_problems, roles_required
-from ..services import certificate_digest, mark_email_confirmed, seal_intact, staffing_gaps
+from ..services import certificate_digest, email_configured, mark_email_confirmed, seal_intact, staffing_gaps
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -674,7 +674,7 @@ def settings():
     backups = [(f, os.path.getsize(os.path.join(folder, f))) for f in backups]
     values = {k: Setting.get(k) for k in Setting.DEFAULTS}
     return render_template("admin/settings.html", values=values, backups=backups,
-                           mail_configured=bool(current_app.config.get("MAIL_SERVER")),
+                           mail_configured=email_configured(),
                            db_url=current_app.config["SQLALCHEMY_DATABASE_URI"].split("://")[0],
                            certs=Certificate.query.count())
 

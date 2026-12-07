@@ -250,13 +250,23 @@ def test_no_email_check_when_mail_cannot_be_delivered(empty_app):
         assert not register(empty_app.test_client()).email_pending
 
 
+def test_brevo_turns_on_the_email_check(empty_app, monkeypatch):
+    empty_app.test_cli_runner().invoke(args=["init-db", "--demo"])
+    empty_app.config.update(CSRF_ENABLED=False, BREVO_API_KEY="test-key", MAIL_SERVER="", SITE_URL="https://clear.mtu.edu.ng")
+    sent = []
+    monkeypatch.setattr("clearance.services._send_brevo", lambda cfg, to, subject, body: sent.append(body))
+    with empty_app.app_context():
+        assert register(empty_app.test_client()).email_pending
+    assert len(sent) == 1 and "https://clear.mtu.edu.ng/confirm-email/" in sent[0]
+
+
 # ------------------------------------------------------------------ emailed links, redirects, audit
 @pytest.mark.parametrize("site_url, expected", [("", "http://127.0.0.1:5000/"), ("https://clear.mtu.edu.ng", "https://clear.mtu.edu.ng/")])
 def test_emailed_links_ignore_forged_host(client, app, monkeypatch, site_url, expected):
     sent = []
     for module in ("clearance.services", "clearance.blueprints.auth"):
         monkeypatch.setattr(f"{module}.send_email", lambda to, subject, body: sent.append(body) or "sent")
-    app.config["SITE_URL"] = site_url
+    app.config.update(SITE_URL=site_url, BREVO_API_KEY="test-key")
     evil = {"base_url": "http://evil.example"}
     client.post("/forgot-password", data={"identifier": STUDENT}, **evil)
     client.post("/register", data={

@@ -1,9 +1,2 @@
-{# MTU e-Clearance mark: a route ("C") passing three office checkpoints, resolving into a check. #}
-<svg class="mark {{ mark_class|default('') }}" width="{{ mark_size|default(36) }}" height="{{ mark_size|default(36) }}" viewBox="0 0 32 32" aria-hidden="true">
-  <rect width="32" height="32" rx="9.5" fill="#433163"/>
-  <path class="mark-route" d="M22.6 10.1A8.6 8.6 0 1 0 22.6 21.9" fill="none" stroke="#ece2f8" stroke-width="2.4" stroke-linecap="round" pathLength="1"/>
-  <circle class="mark-dot" cx="9.9" cy="9.9" r="1.55" fill="#433163" stroke="#ece2f8" stroke-width="1.3"/>
-  <circle class="mark-dot" cx="7.4" cy="16" r="1.55" fill="#433163" stroke="#ece2f8" stroke-width="1.3"/>
-  <circle class="mark-dot" cx="9.9" cy="22.1" r="1.55" fill="#433163" stroke="#ece2f8" stroke-width="1.3"/>
-  <path class="mark-check" d="M13.4 16.3l2.7 2.7 6-6.1" fill="none" stroke="#7fd99a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
-</svg>
+{# Mountain Top University crest (from mtu.edu.ng), used as the portal's logo mark. #}
+{% set _h = mark_size|default(40) %}<img class="mark crest-mark {{ mark_class|default('') }}" src="{{ asset('img/mtu-crest.png') }}" alt="" width="{{ (_h * 1.42)|round|int }}" height="{{ _h }}" decoding="async">

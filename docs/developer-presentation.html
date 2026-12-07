@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer Presentation Script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, confident speaker's notes; easy to read aloud at a glance
+   IDEA: a broadcast running order: timed cues down the left, the words to say on the right
+   PICTURE: the clearance route itself (student, three stages of offices, sealed certificate)
+   COLOUR and TYPE: MTU's own purple and green on white; Newsreader titles, Geist text
+   LAYOUT: picture band first, then the running order, demo checklist, Q&A, facts */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16131d);--ink:light-dark(#1c1626,#ece8f3);--ink2:light-dark(#4a4258,#c4bdd0);--muted:light-dark(#6c6578,#9d95aa);
+--line:light-dark(#e6e4ec,#2c2738);--soft:light-dark(#f5f4f8,#1d1926);--brand:light-dark(#5a3f91,#b9a1e8);--brandsoft:light-dark(#efeaf8,#2b2240);
+--green:light-dark(#1f7a4d,#7fd99a);--greensoft:light-dark(#e3f3e9,#173226);--amber:light-dark(#9a5b0b,#f0c27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,50px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.2vw,34px)}
+h3{font-size:21px}
+p{margin:0 0 12px}
+a{color:var(--brand)}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.hero{background:var(--brandsoft)}
+.hero .lede{font-size:18px;color:var(--ink2);max-width:62ch;margin-top:14px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px;font-size:14px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+.fig{position:relative;margin-top:30px;background:var(--bg);border-radius:20px;border:1px solid var(--line);padding:18px}
+.fig svg{display:block;width:100%;height:auto}
+.fig figcaption{font-size:14px;color:var(--muted);margin-top:10px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:500;padding:8px 14px;border-radius:99px;background:var(--soft)}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--brandsoft);color:var(--brand);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.cue{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 28px;padding:26px 0;border-top:1px solid var(--line)}
+.cue:first-of-type{border-top:0}
+.time{font-family:Newsreader,Georgia,serif;font-size:26px;color:var(--brand);line-height:1;white-space:nowrap}
+.time small{display:block;font-family:Geist,sans-serif;font-size:13px;color:var(--muted);margin-top:6px;white-space:normal}
+.say{font-size:17.5px;max-width:68ch}
+.say p{margin-bottom:14px}
+.say .do{display:block;font-size:14.5px;color:var(--green);background:var(--greensoft);border-radius:10px;padding:10px 14px;margin:6px 0 14px}
+.say ul{margin:0 0 14px;padding-left:20px}.say li{margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
+.box{border:1px solid var(--line);border-radius:18px;padding:20px 22px;background:var(--bg)}
+.box h3{margin-bottom:10px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{position:relative;padding:12px 0 12px 44px;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:11px;width:28px;height:28px;border-radius:50%;background:var(--brandsoft);color:var(--brand);font-weight:700;font-size:13px;display:grid;place-items:center}
+.steps b{font-weight:600}
+.steps span{display:block;color:var(--muted);font-size:14.5px}
+details{border:1px solid var(--line);border-radius:14px;padding:0 18px;margin-bottom:10px;background:var(--bg)}
+summary{cursor:pointer;font-weight:600;padding:15px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--brand);font-size:20px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--ink2);padding-bottom:4px}
+summary:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13.5px}
+td:first-child{white-space:nowrap;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.fact{background:var(--soft);border-radius:16px;padding:16px 18px}
+.fact b{display:block;font-family:Newsreader,Georgia,serif;font-size:clamp(28px,3.4vw,38px);line-height:1;color:var(--brand)}
+.fact span{font-size:14px;color:var(--ink2)}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--brand);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+:root[data-theme=dark] .links a{color:#1c1626}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .links a{color:#1c1626}}
+.links a.ghost{background:var(--soft);color:var(--ink)}
+.note{font-size:14px;color:var(--muted)}
+.gantt{margin-top:14px;display:grid;gap:12px}
+.g-scale{display:flex;justify-content:space-between;margin-left:96px;font-size:12.5px;color:var(--muted)}
+.g-scale span:last-child{text-align:right}
+.g-row{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 12px;align-items:center}
+.g-row b{font-size:14px}
+.g-track{position:relative;height:16px;border-radius:99px;background:var(--line)}
+.g-track i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--brand)}
+.g-track i.last{background:var(--green)}
+.g-row>span{grid-column:2;font-size:14px;color:var(--ink2)}
+@media(max-width:600px){.g-scale{margin-left:0}.g-row{grid-template-columns:1fr}.g-row>span{grid-column:1}}
+@media(max-width:800px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){.cue{grid-template-columns:1fr;gap:10px}.time{font-size:22px}.time small{display:inline;margin-left:8px}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted);font-weight:500}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero"><div class="wrap">
+  <h1>MTU e-Clearance: what to say as the developer</h1>
+  <p class="lede">A word-for-word script for a 10 to 11-minute slot, with a live demo, the technical story and the project-management story, followed by questions you are likely to be asked and the answers.</p>
+  <div class="meta"><span><b>Length</b> about 10½ minutes plus Q&amp;A</span><span><b>Your role</b> developer</span><span><b>Have open</b> live site, Figma file, GitHub repo</span></div>
+  <figure class="fig">
+    <svg viewBox="0 0 1000 250" role="img" aria-label="Clearance route: the student applies once; six offices review in parallel at stage one, the Faculty Officer at stage two, the Academic Registry at stage three, then a sealed certificate with a QR code is issued.">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g style="color:var(--muted)" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)">
+        <path d="M150 125H205"/><path d="M455 125H510"/><path d="M660 125H715"/><path d="M865 125H900"/>
+      </g>
+      <g font-family="Geist,sans-serif">
+        <rect x="20" y="85" width="130" height="80" rx="16" fill="var(--brand)"/>
+        <text x="85" y="120" text-anchor="middle" fill="#fff" font-size="16" font-weight="600">Student</text>
+        <text x="85" y="142" text-anchor="middle" fill="#fff" font-size="12.5" opacity=".85">applies once</text>
+
+        <rect x="210" y="20" width="245" height="210" rx="18" fill="var(--brandsoft)"/>
+        <text x="332" y="46" text-anchor="middle" fill="var(--brand)" font-size="14" font-weight="700">Stage 1 · in parallel</text>
+        <g font-size="12.5" fill="var(--ink)">
+          <rect x="226" y="60" width="104" height="30" rx="8" fill="var(--bg)"/><text x="278" y="80" text-anchor="middle">Head of Dept</text>
+          <rect x="336" y="60" width="104" height="30" rx="8" fill="var(--bg)"/><text x="388" y="80" text-anchor="middle">Library</text>
+          <rect x="226" y="98" width="104" height="30" rx="8" fill="var(--bg)"/><text x="278" y="118" text-anchor="middle">Bursary</text>
+          <rect x="336" y="98" width="104" height="30" rx="8" fill="var(--bg)"/><text x="388" y="118" text-anchor="middle">Student Affairs</text>
+          <rect x="226" y="136" width="104" height="30" rx="8" fill="var(--bg)"/><text x="278" y="156" text-anchor="middle">Hostels</text>
+          <rect x="336" y="136" width="104" height="30" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-dasharray="4 3"/><text x="388" y="156" text-anchor="middle">Sports (optional)</text>
+        </g>
+        <text x="332" y="200" text-anchor="middle" fill="var(--muted)" font-size="12">reject · re-upload · approve</text>
+
+        <rect x="515" y="70" width="145" height="110" rx="18" fill="var(--brandsoft)"/>
+        <text x="587" y="104" text-anchor="middle" fill="var(--brand)" font-size="14" font-weight="700">Stage 2</text>
+        <text x="587" y="130" text-anchor="middle" fill="var(--ink)" font-size="13">Faculty Officer</text>
+
+        <rect x="720" y="70" width="145" height="110" rx="18" fill="var(--brandsoft)"/>
+        <text x="792" y="104" text-anchor="middle" fill="var(--brand)" font-size="14" font-weight="700">Stage 3</text>
+        <text x="792" y="130" text-anchor="middle" fill="var(--ink)" font-size="13">Academic Registry</text>
+
+        <rect x="905" y="78" width="80" height="94" rx="12" fill="var(--greensoft)" stroke="var(--green)" stroke-width="1.5"/>
+        <g fill="var(--green)"><rect x="925" y="96" width="16" height="16" rx="2"/><rect x="947" y="96" width="16" height="16" rx="2" opacity=".55"/><rect x="925" y="118" width="16" height="16" rx="2" opacity=".55"/><rect x="947" y="118" width="16" height="16" rx="2"/></g>
+        <text x="945" y="158" text-anchor="middle" fill="var(--green)" font-size="12" font-weight="700">Certificate</text>
+      </g>
+    </svg>
+    <figcaption>The clearance route the whole system is built around. Keep this picture in mind when you explain the workflow.</figcaption>
+  </figure>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#script">Script</a><a href="#jira">Jira plan</a><a href="#demo">Demo checklist</a><a href="#qa">Likely questions</a><a href="#facts">Facts to quote</a><a href="#links">Links</a>
+</nav>
+
+<section class="band" id="script"><div class="wrap">
+  <h2>The script</h2>
+  <p class="note" style="margin-top:8px">Read the text as written. The green notes are actions, not words to say.</p>
+
+  <div class="cue"><div class="time">0:00<small>Opening</small></div><div class="say">
+    <p>Good morning everyone. I was the developer on our project, the MTU e-Clearance system: an online student clearance system for Mountain Top University.</p>
+    <p>Today, a final-year student has to clear with up to eight offices before graduating. That means carrying a paper form from the library to the bursary to the hostel office and back, queuing at each desk, and losing days when one office is closed or a form goes missing. Nobody can see where a student is stuck.</p>
+    <p>Our goal was simple: apply once, track every sign-off live, and get a certificate that anyone can verify.</p>
+  </div></div>
+
+  <div class="cue"><div class="time">0:45<small>What we built</small></div><div class="say">
+    <p>We built a web application with three kinds of users.</p>
+    <ul><li><b>Students</b> activate an account with their 11-digit matric number, start a clearance, upload receipts and slips once, and watch each office's decision appear in real time.</li>
+    <li><b>Clearance officers</b>, one per desk, get a review queue showing only the students they're responsible for. They open the documents, then approve, reject with a reason, or ask for a re-upload.</li>
+    <li><b>Administrators</b> manage users, offices, the order of the workflow, clearance windows and deadlines, and can export reports.</li></ul>
+    <p>It is live on the internet right now and works on phones as well as laptops.</p>
+  </div></div>
+
+  <div class="cue"><div class="time">1:45<small>How it works</small></div><div class="say">
+    <p>The core of the system is the clearance route, the diagram at the top. Clearance runs in three stages.</p>
+    <p>In stage one, six offices review at the same time: Head of Department, Library, Bursary, Student Affairs, Hostels, and Sports, which is optional. Running them in parallel is what saves the most time compared with paper.</p>
+    <p>Only when stage one is complete does the Faculty Officer see the application, and after that the Academic Registry does the final check.</p>
+    <p>If an office rejects or asks for a correction, the student fixes and resubmits to that office only. Every other approval stays. When every mandatory office has approved, the system issues a clearance certificate automatically, with a QR code and a digital seal. Anyone, such as an employer or NYSC, can scan it to confirm it is genuine.</p>
+  </div></div>
+
+  <div class="cue"><div class="time">3:00<small>Live demo</small></div><div class="say">
+    <span class="do">Switch to the live site. Follow the demo checklist below; it takes about three minutes.</span>
+    <p>Let me show you. This is the public home page. A student signs in here with their matric number…</p>
+    <p>This is the student dashboard. The ring shows they're 57% cleared. Below, you can see every office in order: four have approved, one is reviewing, and Hostels has rejected with a clear reason, "room key not returned".</p>
+    <p>Now I'll sign in as the Bursary officer. This is their review queue. Each student shows a row of dots, one per office, so the officer can see progress at a glance. I can open the documents and record a decision, and every decision is logged with my name and the time.</p>
+    <p>Finally, as the administrator, I can see the whole session: how many students are cleared, which offices are slow, and the full audit trail.</p>
+  </div></div>
+
+  <div class="cue"><div class="time">6:00<small>Technical design</small></div><div class="say">
+    <p>On the technical side, the system is written in Python with the Flask web framework. Data is stored in a PostgreSQL database in production and SQLite on a laptop, both accessed through SQLAlchemy.</p>
+    <p>The code is organised by role: separate modules for the public site, sign-in, students, officers, administrators and account settings, with the workflow rules in one service layer. The database has 19 tables covering faculties, departments, offices, workflow stages, document requirements, requests, decisions, certificates and audit logs.</p>
+    <p>We took security seriously because these are student records:</p>
+    <ul><li>Passwords are hashed, and an account locks for 15 minutes after five failed sign-ins.</li>
+    <li>Every form is protected against cross-site request forgery, and sessions expire after 30 minutes of inactivity.</li>
+    <li>Each role can only reach its own pages, and an uploaded document can only be opened by its owner and the offices assigned to review it.</li>
+    <li>Uploads are limited to PDF, JPG and PNG up to 5 MB.</li>
+    <li>Every important action is written to an audit log.</li></ul>
+    <p>There are 20 automated tests covering sign-in, lockout, permissions, uploads, the full clearance flow through to the certificate, and certificate verification. They all pass.</p>
+  </div></div>
+
+  <div class="cue"><div class="time">7:30<small>Managing it in Jira</small></div><div class="say">
+    <span class="do">Optional: switch to the Jira board, or point to the sprint timeline in the Jira plan section below.</span>
+    <p>We managed the project in Jira, using a Scrum board. I turned the requirements document into a backlog: eight epics, one for each major part of the system, such as authentication, the clearance workflow, documents, certificates, administration, design, deployment and testing.</p>
+    <p>Each epic was broken into user stories and tasks, written from the user's point of view. For example: "As a student, I want to resubmit to only the office that rejected me, so my other approvals stay." Every story had acceptance criteria, which became the checks in our automated tests.</p>
+    <p>We worked in four short sprints:</p>
+    <ul><li><b>Sprint 1, 14–15 November:</b> the core system: accounts, the clearance workflow, uploads and certificates, deployed to Render and rebranded to MTU.</li>
+    <li><b>Sprint 2, 16–23 November:</b> feedback fixes: open registration, removing demo data, instant page changes, and a layout audit.</li>
+    <li><b>Sprint 3, 24 November–3 December:</b> the dashboard redesign, real MTU photos and logo, the collapsible sidebar and the softer palette.</li>
+    <li><b>Sprint 4, 4–7 December:</b> documentation, the testing report, the Figma prototype and preparing this presentation.</li></ul>
+    <p>Every ticket moved across the board from To Do, to In Progress, to In Review, to Done. A ticket only reached Done when the tests passed and I had checked it on desktop and phone. Bugs found in testing were logged as Bug tickets and fixed in the same or the next sprint, which gave us a clear record of the eleven defects we found and closed.</p>
+    <p>Jira was linked to our GitHub repository, so each commit referenced its ticket, and every change merged to main deployed automatically to the live site.</p>
+  </div></div>
+
+  <div class="cue"><div class="time">9:00<small>Challenges</small></div><div class="say">
+    <p>Three challenges are worth mentioning.</p>
+    <p>First, the workflow rule: deciding which offices can work in parallel and which must wait. We made the stages configurable by the administrator, so the university can change the order without a developer.</p>
+    <p>Second, corrections. On paper, one rejection often means starting again. We designed resubmission per office, so fixing one problem doesn't undo anyone else's approval.</p>
+    <p>Third, quality on every screen size. We ran automated checks across all pages at laptop, tablet and phone widths to catch anything overflowing or breaking, and fixed every issue they found.</p>
+  </div></div>
+
+  <div class="cue"><div class="time">9:45<small>Close</small></div><div class="say">
+    <p>Next steps would be connecting a real email or SMS service for notifications, linking the Bursary check to the school's payment records, and single sign-on with the main student portal.</p>
+    <p>To sum up: one application, every office online, live tracking, and a certificate anyone can verify. Thank you. I'm happy to take questions.</p>
+  </div></div>
+</div></section>
+
+<section class="band" id="jira" style="background:var(--soft)"><div class="wrap">
+  <h2>Jira plan: sprints, epics and tickets</h2>
+  <p class="note" style="margin-top:8px">The sprint dates and work below come from the project's actual history. Make sure your Jira board uses the same names, keys and dates before you show it.</p>
+
+  <div class="box" style="margin-top:22px">
+    <h3>Sprint timeline</h3>
+    <div class="gantt" role="img" aria-label="Four sprints from 14 November to 7 December 2026">
+      <div class="g-scale"><span>14 Nov</span><span>25 Nov</span><span>7 Dec</span></div>
+      <div class="g-row"><b>Sprint 1</b><div class="g-track"><i style="left:0%;width:9%"></i></div><span>14–15 Nov · Core build and first release</span></div>
+      <div class="g-row"><b>Sprint 2</b><div class="g-track"><i style="left:9%;width:33%"></i></div><span>16–23 Nov · Feedback fixes and layout audit</span></div>
+      <div class="g-row"><b>Sprint 3</b><div class="g-track"><i style="left:42%;width:43%"></i></div><span>24 Nov–3 Dec · Dashboard redesign and polish</span></div>
+      <div class="g-row"><b>Sprint 4</b><div class="g-track"><i class="last" style="left:85%;width:15%"></i></div><span>4–7 Dec · Documentation, testing report, handover</span></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="box"><h3>Board columns</h3><ol class="steps">
+      <li><b>To Do</b><span>Stories pulled from the backlog into the sprint.</span></li>
+      <li><b>In Progress</b><span>Being built; one ticket at a time per person.</span></li>
+      <li><b>In Review</b><span>Automated tests run, then a manual check on desktop and phone.</span></li>
+      <li><b>Done</b><span>Merged to main and live on Render.</span></li>
+    </ol></div>
+    <div class="box"><h3>How tickets were written</h3><ol class="steps">
+      <li><b>User story</b><span>"As a [role], I want [action], so that [benefit]."</span></li>
+      <li><b>Acceptance criteria</b><span>Testable conditions; each became an automated test.</span></li>
+      <li><b>Bug tickets</b><span>Every defect from testing logged with steps to reproduce, then fixed and closed.</span></li>
+      <li><b>Linked commits</b><span>Commit messages carry the ticket key, so GitHub shows up on the ticket.</span></li>
+    </ol></div>
+  </div>
+
+  <div class="box" style="margin-top:22px"><h3>Epics and example tickets</h3>
+  <table class="stack">
+    <thead><tr><th>Epic</th><th>Example stories and tasks</th><th>Sprint</th></tr></thead>
+    <tbody>
+      <tr><td>Authentication and accounts</td><td>Sign in with matric number or email; lock account after 5 failed attempts; self-registration for students; password reset by email</td><td>1, 2</td></tr>
+      <tr><td>Clearance workflow</td><td>Three-stage routing with parallel offices; reject with a reason; request a re-upload; resubmit to one office only</td><td>1</td></tr>
+      <tr><td>Documents and uploads</td><td>Upload PDF, JPG or PNG up to 5 MB; only owner and assigned offices can open documents</td><td>1</td></tr>
+      <tr><td>Certificates</td><td>Issue certificate at 100%; digital seal and QR code; public verify page</td><td>1</td></tr>
+      <tr><td>Administration and reports</td><td>Manage users and officers; reorder workflow stages; clearance windows; CSV export; audit log</td><td>1</td></tr>
+      <tr><td>Design and branding</td><td>MTU purple and green rebrand; dashboard redesign; collapsible sidebar; MTU photos and crest</td><td>1, 3</td></tr>
+      <tr><td>Deployment</td><td>Deploy to Render with PostgreSQL; auto-deploy from GitHub main</td><td>1</td></tr>
+      <tr><td>Testing and documentation</td><td>Automated test suite; layout audit at 5 widths; testing report; Figma prototype; presentation</td><td>2, 3, 4</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="demo"><div class="wrap">
+  <h2>Demo checklist</h2>
+  <p class="note" style="margin-top:8px">Open the live site five minutes before you speak: the free hosting plan sleeps when idle, and the first load can take up to a minute. Keep the demo password in your own notes, not on a slide.</p>
+  <div class="grid2">
+    <div class="box"><h3>Before you start</h3><ol class="steps">
+      <li><b>Wake the live site</b><span>Load the home page once so it is fast during the talk.</span></li>
+      <li><b>Open three browser tabs</b><span>Student, officer and admin, or use a private window for each, so you don't have to sign out mid-demo.</span></li>
+      <li><b>Open the Figma prototype</b><span>A backup if the internet fails: press Play and click through the same flow.</span></li>
+    </ol></div>
+    <div class="box"><h3>During the demo</h3><ol class="steps">
+      <li><b>Home page</b><span>Scroll to "Every office, one inbox" to show the offices.</span></li>
+      <li><b>Student: 21010306001</b><span>Dashboard, progress ring, clearance route, the rejected Hostels row with its reason.</span></li>
+      <li><b>Officer: bursary@mtu.edu.ng</b><span>Review queue, progress dots, documents, the Approve, Reject and Re-upload buttons.</span></li>
+      <li><b>Admin: admin@mtu.edu.ng</b><span>Overview numbers, office table, audit trail, Reports export.</span></li>
+      <li><b>Certificate (optional)</b><span>Student 21010306014 is fully cleared: open the certificate and the Verify page.</span></li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section class="band" id="qa"><div class="wrap">
+  <h2>Likely questions, with answers</h2>
+  <div style="margin-top:22px">
+    <details><summary>How do you stop someone faking a clearance certificate?</summary><p>Each certificate carries a digital seal: a code computed from the certificate's details using a secret key only the server knows. The QR code opens our public Verify page, which recomputes the seal. If anything was edited, or the certificate doesn't exist, the page says so.</p></details>
+    <details><summary>What happens if an office rejects a student?</summary><p>The officer must give a reason, and can flag the exact documents that are wrong. The student is notified, fixes that one item and resubmits to that office only. The other offices' approvals are kept.</p></details>
+    <details><summary>Can the university change the offices or their order?</summary><p>Yes. The administrator can add offices, mark them mandatory or optional, set which stage each belongs to, set document requirements and set clearance windows, all without changing code.</p></details>
+    <details><summary>How do you know who did what?</summary><p>Every sign-in, submission, decision and admin change is written to an audit log with the person, the time and the details. Admins can browse and export it.</p></details>
+    <details><summary>What if a student isn't in the registry yet?</summary><p>By default they can still register with their details, and offices can see whether a student is "Registry verified". There's also a strict mode where only students already in the registry can register.</p></details>
+    <details><summary>Does it work on phones?</summary><p>Yes. Every page is responsive and we tested at phone, tablet and laptop widths. The officer and admin dashboards also work on a tablet.</p></details>
+    <details><summary>Why Flask and PostgreSQL?</summary><p>Flask is lightweight and well suited to a form-and-workflow system like this. PostgreSQL is a reliable, free database that handles many users at once. The same code runs on SQLite on a laptop for development.</p></details>
+    <details><summary>Why Jira, and how did you use it?</summary><p>Jira is the industry standard for software teams, and its Scrum board fits short, frequent releases. We kept the backlog as epics and user stories, planned four short sprints, tracked every ticket from To Do to Done, logged bugs as their own tickets, and linked commits from GitHub to their tickets.</p></details>
+    <details><summary>How did you decide what went into each sprint?</summary><p>The core flow a student needs to get cleared came first, so Sprint 1 delivered a working system end to end. Later sprints were driven by feedback and testing: fixes in Sprint 2, design improvements in Sprint 3, documentation and handover in Sprint 4.</p></details>
+    <details><summary>How was it tested?</summary><p>There are 20 automated tests that run the real application, plus manual checks of every page in a browser at several screen sizes before each release.</p></details>
+    <details><summary>What are the limitations today?</summary><p>Notifications are shown in the app and email is ready to connect, but no live email or SMS provider is configured yet. The free hosting plan also sleeps when idle, so the first visit is slow. A paid plan removes that.</p></details>
+  </div>
+</div></section>
+
+<section class="band" id="facts" style="background:var(--soft)"><div class="wrap">
+  <h2>Facts to quote</h2>
+  <div class="facts">
+    <div class="fact"><b>3</b><span>roles: student, officer, administrator</span></div>
+    <div class="fact"><b>8</b><span>clearance offices in three stages</span></div>
+    <div class="fact"><b>20</b><span>automated tests, all passing</span></div>
+    <div class="fact"><b>21</b><span>screens in the Figma prototype</span></div>
+  </div>
+  <div class="box" style="margin-top:22px"><table class="stack">
+    <thead><tr><th>Area</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Stack</td><td>Python, Flask, SQLAlchemy, PostgreSQL (SQLite locally), Jinja templates, gunicorn</td></tr>
+      <tr><td>Hosting</td><td>Render, deployed automatically from the GitHub main branch</td></tr>
+      <tr><td>Data model</td><td>19 tables: users, students, faculties, departments, offices, workflow steps, requirements, requests, decisions, documents, certificates, notifications, audit log and more</td></tr>
+      <tr><td>Security</td><td>Hashed passwords, lockout after 5 failures for 15 minutes, CSRF protection, 30-minute session timeout, role-based access, private documents, audit log</td></tr>
+      <tr><td>Uploads</td><td>PDF, JPG or PNG, up to 5 MB, readable only by the owner and the reviewing offices</td></tr>
+      <tr><td>Certificates</td><td>Issued automatically when every mandatory office approves; digital seal and QR verification</td></tr>
+      <tr><td>Delivery</td><td>12 releases between 14 November and 3 December 2026, each checked on desktop and phone</td></tr>
+    </tbody></table></div>
+</div></section>
+
+<section class="band" id="links"><div class="wrap">
+  <h2>Links to have open</h2>
+  <div class="links">
+    <a href="https://clearflow-5qsu.onrender.com">Live site</a>
+    <a class="ghost" href="https://www.figma.com/design/2aM4huRA6IfN1epT8A9SMX">Figma screens and prototype</a>
+    <a class="ghost" href="https://github.com/oludeifeoluwa/clearflow-student-clearance">GitHub repository</a>
+  </div>
+  <p class="note" style="margin-top:16px">Live site: clearflow-5qsu.onrender.com · Figma and GitHub need sharing turned on before others can open them.</p>
+</div></section>
+
+</body>
+</html>

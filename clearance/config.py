@@ -53,13 +53,16 @@ class Config:
     PASSWORD_RESET_MAX_AGE = 3600  # seconds
     EMAIL_CONFIRM_MAX_AGE = 3 * 24 * 3600  # seconds
 
-    # Email (optional). Without MAIL_SERVER, mail is written to instance/outbox.
-    MAIL_SERVER = os.environ.get("MAIL_SERVER")
+    # Email. Brevo's HTTPS API is preferred: Render's free plan blocks SMTP ports (25, 465, 587).
+    # With neither BREVO_API_KEY nor MAIL_SERVER set, mail is written to instance/outbox only.
+    BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+    MAIL_SERVER = os.environ.get("MAIL_SERVER", "").strip()
     MAIL_PORT = int(os.environ.get("MAIL_PORT", 587))
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
     MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") == "1"
-    MAIL_FROM = os.environ.get("MAIL_FROM", "clearance@university.edu")
+    MAIL_FROM = os.environ.get("MAIL_FROM") or os.environ.get("MAIL_USERNAME") or "clearance@university.edu"
+    MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "MTU e-Clearance")
 
     # Public address used in emailed links, e.g. https://clearance.mtu.edu.ng. Never taken from the
     # request, whose Host header can be forged. Render sets RENDER_EXTERNAL_URL itself.

@@ -337,3 +337,41 @@ def test_remember_me_prefills_identifier(client):
     assert "cf_id=" in r.headers.get("Set-Cookie", "")
     client.post("/logout")
     assert b'value="21010306001"' in client.get("/login").data
+
+
+# ------------------------------------------------------------------ email delivery
+def test_reset_email_sent_through_brevo_api(client, app, monkeypatch):
+    import json as _json
+    from clearance import services
+    sent = []
+
+    class FakeResp:
+        status = 201
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake_urlopen(req, timeout=10):
+        sent.append(req)
+        return FakeResp()
+
+    monkeypatch.setattr(services.urllib.request, "urlopen", fake_urlopen)
+    app.config.update(BREVO_API_KEY="test-key", EMAIL_TEST_SEND=True, MAIL_FROM="clearance@mtu.edu.ng")
+    r = client.post("/forgot-password", data={"identifier": "21010306001"})
+    assert r.status_code == 302
+    assert len(sent) == 1
+    req = sent[0]
+    assert req.full_url == "https://api.brevo.com/v3/smtp/email"
+    assert req.get_header("Api-key") == "test-key"
+    body = _json.loads(req.data)
+    student = Student.query.filter_by(matric_no="21010306001").one()
+    assert body["to"] == [{"email": student.user.email}]
+    assert body["sender"]["email"] == "clearance@mtu.edu.ng"
+    assert "/reset-password/" in body["textContent"]
+
+
+def test_forgot_password_is_honest_when_email_is_off(client, app):
+    app.config.update(BREVO_API_KEY="", MAIL_SERVER="")
+    page = client.get("/forgot-password").get_data(as_text=True)
+    assert "aren't switched on" in page
+    r = client.post("/forgot-password", data={"identifier": "21010306001"}, follow_redirects=True)
+    assert "available on this portal yet" in r.get_data(as_text=True)

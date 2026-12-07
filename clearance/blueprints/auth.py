@@ -87,6 +87,8 @@ def register():
         matric = re.sub(r"\D", "", form.get("matric_no", ""))
         email = form.get("email", "").strip().lower()
         name = " ".join(form.get("full_name", "").split())
+        if name.islower() or name.isupper():
+            name = name.title()
         password = form.get("password", "")
         if not MATRIC_RE.match(matric):
             errors["matric_no"] = "Matric numbers are 11 digits, e.g. 23010306033."

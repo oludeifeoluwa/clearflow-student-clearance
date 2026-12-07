@@ -11,6 +11,16 @@
     // Mobile nav
     $$("[data-menu]").forEach((b) => b.addEventListener("click", () => document.body.classList.toggle("nav-open")));
 
+    // Collapsible sidebar (desktop)
+    syncSidebar();
+    $$("[data-collapse]").forEach((b) => b.addEventListener("click", toggleSidebar));
+    $$(".sidebar [data-tip]").forEach((el) => {
+      el.addEventListener("mouseenter", () => showTip(el));
+      el.addEventListener("focus", () => showTip(el));
+      el.addEventListener("mouseleave", hideTip);
+      el.addEventListener("blur", hideTip);
+    });
+
     // Dismiss flash messages
     $$(".alert .close").forEach((b) => b.addEventListener("click", () => b.closest(".alert").remove()));
 
@@ -160,13 +170,43 @@
   }, { passive: true });
   window.addEventListener("resize", () => { reveal(); $$("[data-route]").forEach(drawRoute); });
 
+  /* ======================================================== collapsible sidebar */
+  const root = document.documentElement;
+  function syncSidebar() {
+    const mini = root.classList.contains("side-mini");
+    $$("[data-collapse]").forEach((b) => {
+      b.setAttribute("aria-expanded", String(!mini));
+      const label = mini ? "Expand sidebar" : "Collapse sidebar";
+      b.setAttribute("aria-label", label);
+      b.title = label + "  [";
+    });
+    if (!mini) hideTip();
+  }
+  function toggleSidebar() {
+    const mini = root.classList.toggle("side-mini");
+    try { localStorage.setItem("mtu.sidebar", mini ? "mini" : "full"); } catch (e) { /* ignore */ }
+    syncSidebar();
+  }
+  function showTip(el) {
+    const tip = $("#side-tip");
+    if (!tip || !root.classList.contains("side-mini") || window.innerWidth <= 960) return;
+    const r = el.getBoundingClientRect();
+    tip.textContent = el.dataset.tip;
+    tip.hidden = false;
+    tip.style.top = (r.top + r.height / 2) + "px";
+    tip.style.left = (r.right + 12) + "px";
+  }
+  function hideTip() { const tip = $("#side-tip"); if (tip) tip.hidden = true; }
+
   /* ======================================================== global listeners (bound once) */
   document.addEventListener("click", (e) => {
     $$("details.navdrop[open], details.me-menu[open]").forEach((d) => { if (!d.contains(e.target)) d.removeAttribute("open"); });
   });
   document.addEventListener("keydown", (e) => {
     const s = $(".top-search input");
-    if (s && e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); s.focus(); }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+    if (s && e.key === "/" && !typing) { e.preventDefault(); s.focus(); }
+    if (e.key === "[" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey && $("[data-collapse]") && window.innerWidth > 960) { e.preventDefault(); toggleSidebar(); }
   });
 
   /* ======================================================== soft navigation

@@ -9,33 +9,54 @@
   {% set pending = latest.decisions|selectattr('status','equalto','pending')|list %}
   {% set rejected = latest.decisions|selectattr('status','equalto','rejected')|list if latest.status != 'completed' else [] %}
   {% set queued = latest.decisions|selectattr('status','equalto','waiting')|list %}
+  {% set pct = latest.progress %}
+{% else %}
+  {% set pct = 0 %}
 {% endif %}
 
-<div class="dash-head">
-  <div><h1>Welcome back, {{ g.user.first_name }}</h1>
-    <p>{% if latest %}{{ latest.category.name }} clearance · <span class="mono">{{ latest.reference or 'Draft' }}</span> · {{ latest.status|status_label }}{% else %}{{ s.programme }} · {{ s.department.name }}{% endif %}</p></div>
-  <div class="actions">
-    {% if has_app %}<button class="btn" data-print>{{ icon('printer', 15) }} Print slip</button>{% endif %}
-    {% if latest and latest.status == 'completed' %}<a class="btn btn-primary" href="{{ url_for('student.certificate', ref=latest.reference) }}">{{ icon('award', 15) }} View certificate</a>
-    {% elif has_app %}<a class="btn btn-primary" href="{{ url_for('student.documents', ref=latest.reference) }}">{{ icon('upload', 15) }} Manage uploads</a>
-    {% elif latest %}<a class="btn btn-primary" href="{{ url_for('student.form', ref=latest.reference or latest.id) }}">Continue application {{ icon('arrow-right', 15) }}</a>{% endif %}
+{# ------------------------------------------------ hero #}
+<section class="sd-hero {{ 'is-done' if latest and latest.status == 'completed' }}">
+  <img class="sd-hero-img" src="{{ asset('img/mtu-gate.jpg') }}" alt="" aria-hidden="true">
+  <div class="sd-hero-body">
+    <span class="sd-eyebrow">{{ icon('calendar', 13) }} {{ current_session or '2025/2026' }} session{% if latest %} · {{ latest.category.name }} clearance{% endif %}</span>
+    <h1>Welcome back, {{ g.user.first_name }}</h1>
+    <p class="sd-lede">
+      {% if not latest %}You haven't started a clearance yet. Pick the type that fits you below and we'll route it to every office.
+      {% elif latest.status == 'completed' %}Every mandatory office has signed off. Your clearance certificate is ready.
+      {% elif latest.status == 'action_required' %}{{ rejected|length }} office{{ 's' if rejected|length != 1 }} sent your file back. Fix the issue and resubmit to keep moving.
+      {% elif latest.status == 'draft' %}Your application is still a draft. Finish your uploads and sign to submit it.
+      {% else %}{{ pending|length }} office{{ 's' if pending|length != 1 }} {{ 'is' if pending|length == 1 else 'are' }} reviewing your file right now. We'll notify you after each decision.{% endif %}
+    </p>
+    {% if latest %}<div class="sd-ref"><span class="mono">{{ latest.reference or 'Draft' }}</span><span class="sd-dot"></span>{{ latest.status|status_label }}</div>{% endif %}
+    <div class="sd-actions">
+      {% if latest and latest.status == 'completed' %}
+        <a class="btn sd-btn" href="{{ url_for('student.certificate', ref=latest.reference) }}">{{ icon('award', 15) }} View certificate</a>
+      {% elif latest and latest.status == 'action_required' %}
+        <a class="btn sd-btn" href="{{ url_for('student.application', ref=latest.reference) }}">{{ icon('alert', 15) }} Fix and resubmit</a>
+      {% elif has_app %}
+        <a class="btn sd-btn" href="{{ url_for('student.application', ref=latest.reference) }}">Track application {{ icon('arrow-right', 15) }}</a>
+      {% elif latest %}
+        <a class="btn sd-btn" href="{{ url_for('student.form', ref=latest.reference or latest.id) }}">Continue application {{ icon('arrow-right', 15) }}</a>
+      {% else %}
+        <a class="btn sd-btn" href="#start">Start a clearance {{ icon('arrow-right', 15) }}</a>
+      {% endif %}
+      {% if has_app %}
+        <a class="btn sd-btn-ghost" href="{{ url_for('student.documents', ref=latest.reference) }}">{{ icon('upload', 15) }} Documents</a>
+        <button class="btn sd-btn-ghost" data-print>{{ icon('printer', 15) }} Print slip</button>
+      {% endif %}
+    </div>
   </div>
-</div>
+  <div class="sd-ring" style="--p:{{ pct }}" role="img" aria-label="{{ pct }} percent cleared">
+    <div class="sd-ring-in"><b>{{ pct }}<small>%</small></b><span>{% if has_app %}{{ cleared }} of {{ mand|length }} offices{% else %}not started{% endif %}</span></div>
+  </div>
+</section>
 
-{# ------------------------------------------------ KPIs #}
-<div class="kpis">
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Overall progress</span><span class="kpi-ic">{{ icon('chart', 17) }}</span></div>
-    <div class="kpi-value">{{ latest.progress if has_app else 0 }}<small>%</small></div>
-    <div class="bar {{ 'ok' if has_app and latest.status == 'completed' }}"><span style="width:{{ latest.progress if has_app else 0 }}%"></span></div></div>
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Offices cleared</span><span class="kpi-ic">{{ icon('check-circle', 17) }}</span></div>
-    <div class="kpi-value">{{ cleared if has_app else 0 }}<small> / {{ mand|length if has_app else '—' }}</small></div>
-    <div class="kpi-foot">mandatory offices signed off</div></div>
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Awaiting review</span><span class="kpi-ic warn">{{ icon('hourglass', 17) }}</span></div>
-    <div class="kpi-value">{{ pending|length if has_app else 0 }}</div>
-    <div class="kpi-foot">{% if has_app and queued %}{{ queued|length }} more queued for later stages{% else %}target turnaround {{ sla_hours }}h{% endif %}</div></div>
-  <div class="card kpi"><div class="kpi-top"><span class="kpi-label">Needs your action</span><span class="kpi-ic {{ 'bad' if has_app and rejected else 'info' }}">{{ icon('alert', 17) }}</span></div>
-    <div class="kpi-value">{{ rejected|length if has_app else (missing|length if missing else 0) }}</div>
-    <div class="kpi-foot">{% if has_app and rejected %}rejections or re-upload requests{% elif missing %}documents still missing{% else %}nothing outstanding{% endif %}</div></div>
+{# ------------------------------------------------ stats #}
+<div class="sd-stats">
+  <div class="sd-stat"><span class="sd-stat-ic ok">{{ icon('check-circle', 16) }}</span><div><b>{{ cleared if has_app else 0 }}</b><span>Cleared</span></div></div>
+  <div class="sd-stat"><span class="sd-stat-ic warn">{{ icon('hourglass', 16) }}</span><div><b>{{ pending|length if has_app else 0 }}</b><span>In review</span></div></div>
+  <div class="sd-stat"><span class="sd-stat-ic idle">{{ icon('clock', 16) }}</span><div><b>{{ queued|length if has_app else 0 }}</b><span>Queued</span></div></div>
+  <div class="sd-stat"><span class="sd-stat-ic {{ 'bad' if has_app and rejected else 'idle' }}">{{ icon('alert', 16) }}</span><div><b>{{ rejected|length if has_app else (missing|length if missing else 0) }}</b><span>{{ 'Need your action' if has_app else 'Missing documents' }}</span></div></div>
 </div>
 
 <div class="dash-grid">
@@ -43,25 +64,40 @@
   <div class="stack">
     {% if has_app %}
     <section class="card">
-      <div class="card-head"><div><h2>Approval matrix</h2><div class="sub">Every office that must clear you, in routing order</div></div>
+      <div class="card-head"><div><h2>Clearance route</h2><div class="sub">Every office that must clear you, in routing order</div></div>
         <a class="btn btn-sm" href="{{ url_for('student.application', ref=latest.reference) }}">Open tracker {{ icon('arrow-right', 14) }}</a></div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Approval matrix"><table class="table">
-        <thead><tr><th>Office</th><th>Status</th><th class="hide-sm">Officer</th><th class="hide-sm">Updated</th><th>Remarks</th></tr></thead>
-        <tbody>{% for d in latest.decisions %}{% set st = d.display_status %}
-          <tr>
-            <td><div class="unit"><span class="unit-icon" style="width:34px;height:34px">{{ icon(office_icon(d.office), 16) }}</span>
-              <div><div class="t-title nowrap">{{ d.office.name }}</div><div class="t-sub">Stage {{ d.stage }}{% if not d.is_mandatory %} · optional{% endif %}</div></div></div></td>
-            <td>{{ badge(st, 'In review' if st == 'pending' else ('Queued' if st == 'waiting' else None)) }}</td>
-            <td class="hide-sm small nowrap">{{ d.officer.full_name if d.officer else '—' }}</td>
-            <td class="hide-sm stamp">{{ d.decided_at|dt('%d %b, %H:%M') if d.decided_at else (d.activated_at|dt('%d %b') if d.activated_at else '—') }}</td>
-            <td><div class="remark {{ 'warn' if st == 'reupload' else ('bad' if st == 'rejected') }}">{% if d.comment %}{{ d.comment|truncate(90) }}{% elif st == 'approved' %}No outstanding items{% elif st == 'pending' %}Under review{% elif st == 'skipped' %}Optional; cleared without it{% else %}Opens after earlier stages{% endif %}</div></td>
-          </tr>{% endfor %}
-        </tbody></table></div>
+      <div class="route">
+        {% for stage, items in latest.decisions|groupby('stage') %}
+          {% set done = items|selectattr('status','equalto','approved')|list|length %}
+          {% set needed = items|rejectattr('status','equalto','skipped')|list|length %}
+          <div class="route-stage">
+            <div class="route-stage-head">
+              <span class="route-num {{ 'ok' if done == needed }}">{% if done == needed %}{{ icon('check', 13) }}{% else %}{{ stage }}{% endif %}</span>
+              <h3>Stage {{ stage }}{% if items|length > 1 %} <span class="muted">· {{ items|length }} offices in parallel</span>{% endif %}</h3>
+              <span class="route-count">{{ done }}/{{ needed }}</span>
+            </div>
+            <ul class="route-list">
+              {% for d in items %}{% set st = d.display_status %}
+              <li class="route-item st-{{ st }}">
+                <span class="unit-icon">{{ icon(office_icon(d.office), 16) }}</span>
+                <div class="route-main">
+                  <div class="route-title">{{ d.office.name }}{% if not d.is_mandatory %} <span class="tag">optional</span>{% endif %}</div>
+                  <div class="route-meta">{% if st == 'skipped' %}Optional; cleared without it{% else %}{{ d.officer.full_name if d.officer else 'Awaiting assignment' }}{% endif %}
+                    {% if st == 'skipped' %}{% elif d.decided_at %} · {{ d.decided_at|dt('%d %b, %H:%M') }}{% elif d.activated_at %} · since {{ d.activated_at|dt('%d %b') }}{% endif %}</div>
+                  {% if d.comment and st in ('rejected', 'reupload') %}<div class="route-note {{ 'warn' if st == 'reupload' else 'bad' }}">{{ d.comment|truncate(140) }}</div>{% endif %}
+                </div>
+                <div class="route-status">{{ badge(st, 'In review' if st == 'pending' else ('Queued' if st == 'waiting' else None)) }}</div>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+      </div>
     </section>
     {% endif %}
 
     {% if not latest or latest.status in ('completed', 'cancelled') %}
-    <section class="card">
+    <section class="card" id="start">
       <div class="card-head"><div><h2>Start a clearance</h2><div class="sub">Choose the type that matches your situation</div></div></div>
       {% for c, ok, why in available %}
         <div class="cat-option">
@@ -92,10 +128,6 @@
       <div class="card task-card danger"><h3>{{ icon('alert', 17) }} Action required</h3>
         <p>{% for d in rejected %}<b>{{ d.office.name }}:</b> {{ d.comment|truncate(110) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
         <a class="btn btn-bad solid btn-sm" href="{{ url_for('student.application', ref=latest.reference) }}">Fix and resubmit</a></div>
-    {% elif latest and latest.status == 'in_progress' %}
-      <div class="card task-card"><h3>{{ icon('hourglass', 17) }} Waiting on {{ pending|length }} office{{ 's' if pending|length != 1 }}</h3>
-        <p>{{ pending|map(attribute='office.name')|join(', ') or 'Offices' }} {{ 'is' if pending|length == 1 else 'are' }} reviewing your file. You'll be notified after each decision.</p>
-        <a class="btn btn-sm" href="{{ url_for('student.application', ref=latest.reference) }}">Track application</a></div>
     {% elif latest and latest.status == 'draft' %}
       <div class="card task-card"><h3>{{ icon('clipboard', 17) }} Finish your application</h3>
         <p>{% if missing %}{{ missing|length }} required document{{ 's' if missing|length > 1 }} missing: {{ missing|map(attribute='name')|join(', ') }}.{% else %}Everything is uploaded. Review and sign to submit.{% endif %}</p>

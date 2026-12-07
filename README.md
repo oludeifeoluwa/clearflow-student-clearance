@@ -94,4 +94,4 @@ python -m pytest -q
 
 ## Credits
 
-Photography from [Unsplash](https://unsplash.com) (Unsplash License): graduate portrait, students on a campus balcony, university library and campus building, stored in `clearance/static/img/`.
+Campus photos of Mountain Top University are from Wikimedia Commons (CC BY-SA 4.0). The photographers are credited in the home page footer. The photo of students on a balcony is from [Unsplash](https://unsplash.com) (Unsplash License).

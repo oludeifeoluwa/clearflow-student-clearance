@@ -52,8 +52,8 @@
     </div>
 
     <figure class="hero-figure">
-      <div class="photo"><img src="{{ asset('img/hero-graduate.jpg') }}" alt="A graduate in cap and gown" fetchpriority="high"></div>
-      <figcaption><span>Class of {{ current_session[-4:] }}</span><span>Photo: Unsplash</span></figcaption>
+      <div class="photo"><img src="{{ asset('img/mtu-gate-portrait.jpg') }}" alt="The main gate of Mountain Top University, with its purple and green arches" fetchpriority="high"></div>
+      <figcaption><span>MTU main gate</span><span>Makogi Oba, Ogun State</span></figcaption>
 
       <div class="slip" aria-label="Example clearance slip">
         <div class="slip-head"><span>Clearance slip</span><span class="mono">CLR-GRD-2611-K7QPA</span></div>
@@ -131,7 +131,7 @@
 
 {# ================================================================ LIBRARY BAND #}
 <section class="band-photo">
-  <img src="{{ url_for('static', filename='img/library.jpg') }}" alt="" loading="lazy" data-parallax="0.18">
+  <img src="{{ asset('img/mtu-library.jpg') }}" alt="" loading="lazy" data-parallax="0.18">
   <div class="wrap">
     <blockquote data-reveal>No more paper trails between the library, the bursary and the registry. <em>Just one link that says “cleared”.</em></blockquote>
     <div class="band-stats">
@@ -151,12 +151,14 @@
       <p class="sub" data-reveal style="--d:1">Each desk sees only the students it's responsible for, reviews your documents, and records its decision with a name and a timestamp.</p>
     </div>
     <div class="bento">
+      {% set wides = {8: (1, 6, 7, 8), 7: (1, 6, 7), 6: (1, 6), 5: (1, 2, 5)}.get(offices|length, (1,)) %}
       {% for o in offices %}
-      <div class="office-tile {{ 'wide' if loop.index in (1, 8) }}" data-reveal style="--d:{{ loop.index0 % 4 }}" tabindex="0">
-        <span class="ot-n">{{ '%02d'|format(loop.index) }}</span>
-        <span class="ot-i">{{ icon(office_icon(o), 20) }}</span>
+      <div class="office-tile t-{{ loop.index0 % 6 }} {{ 'wide' if loop.index in wides }} {{ 'feature' if loop.first or loop.last }}" data-reveal style="--d:{{ loop.index0 % 4 }}" tabindex="0">
+        <div class="ot-top"><span class="ot-i">{{ icon(office_icon(o), 20) }}</span><span class="ot-code">{{ o.code }}</span></div>
         <h3>{{ o.name }}</h3>
         <p>{{ o.description }}</p>
+        <span class="ot-scope">{{ icon('check-circle', 13) }} {{ o.scope|title }} desk</span>
+        {{ icon(office_icon(o), 150, 'ot-art') }}
       </div>
       {% endfor %}
     </div>
@@ -221,6 +223,6 @@
     <div><h4>Staff</h4><a href="{{ url_for('auth.login') }}">Clearance officers</a><a href="{{ url_for('auth.login') }}">Administration</a></div>
     <div><h4>Public</h4><a href="{{ url_for('public.verify') }}">Verify a certificate</a><a href="mailto:{{ support_email }}">Contact the clearance desk</a></div>
   </div>
-  <div class="lfoot-bottom"><div class="wrap"><span>© {{ now.year }} {{ institution }} · Directorate of ICT</span><span>Photography from <a href="https://unsplash.com" rel="noopener">Unsplash</a></span></div></div>
+  <div class="lfoot-bottom"><div class="wrap"><span>© {{ now.year }} {{ institution }} · Directorate of ICT</span><span>Campus photos: Oludeleadewalephotography and Haykinz001 via <a href="https://commons.wikimedia.org/wiki/Category:Mountain_Top_University" rel="noopener">Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>); other photography from <a href="https://unsplash.com" rel="noopener">Unsplash</a></span></div></div>
 </footer>
 {% endblock %}

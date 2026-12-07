@@ -43,7 +43,7 @@ To start again from a clean state, delete the `instance/` folder.
 | 4 Database tables: Students, Users, Faculties/Departments/Offices, Requests, Decisions (+ history), Documents, Notifications, Certificates, Audit logs | `models.py` |
 | 8 Security | see below |
 | 3 Backup & recovery | Admin → Settings & backup, or `flask --app run backup` / `restore` |
-| 11 Testing | `pytest` (18 tests: unit, integration, access control) |
+| 11 Testing | `pytest` (20 tests: unit, integration, access control) |
 | Admin rules | Academic session and turnaround SLA (officers see items past SLA) set from the admin console |
 
 ### Security measures

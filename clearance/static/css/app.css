@@ -824,3 +824,10 @@ a.card:hover, .office-card:hover, .step-card:hover, .help-card:hover { transform
 .soft-bar.done { opacity: 0; width: 100%; transition: width .2s ease-out, opacity .3s .15s; }
 .soft-same .page > *, .soft-same .grid > .card, .soft-same .table tbody tr, .soft-same .kpis .card, .soft-same .note-card { animation: none !important; }
 
+
+/* Official MTU crest as the logo mark */
+.logo .crest-mark { border-radius: 0; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(28, 22, 38, .12)); }
+.logo:hover .crest-mark { transform: none; }
+.logo.on-dark .crest-mark, .auth-side .crest-mark { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35)); }
+.side-mini .side-top .crest-mark { width: 46px; height: auto; }
+.cert-crest { display: block; margin: 0 auto 6px; width: 114px; height: auto; }

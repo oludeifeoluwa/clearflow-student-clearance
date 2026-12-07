@@ -6,10 +6,13 @@ the rules (stages, mandatory offices, completion) are enforced in one place.
 import hashlib
 import hmac
 import io
+import json
 import os
 import secrets
 import smtplib
 import string
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime
 from email.message import EmailMessage
@@ -30,24 +33,44 @@ class WorkflowError(Exception):
 
 
 # =========================================================== notifications
+def email_configured(cfg=None):
+    cfg = cfg or current_app.config
+    return bool(cfg.get("BREVO_API_KEY") or cfg.get("MAIL_SERVER"))
+
+
+def _send_brevo(cfg, to, subject, body):
+    """Send through Brevo's HTTPS API (port 443 works on Render's free plan)."""
+    payload = {"sender": {"email": cfg["MAIL_FROM"], "name": cfg.get("MAIL_FROM_NAME") or "MTU e-Clearance"},
+               "to": [{"email": to}], "subject": subject, "textContent": body}
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode("utf-8"), method="POST",
+        headers={"api-key": cfg["BREVO_API_KEY"], "accept": "application/json", "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        if resp.status >= 300:
+            raise RuntimeError(f"Brevo answered {resp.status}")
+
+
 def send_email(to, subject, body):
-    """Send via SMTP when configured; otherwise drop a .eml file in instance/outbox."""
+    """Send by Brevo or SMTP when configured; otherwise drop a .eml file in instance/outbox."""
     cfg = current_app.config
-    msg = EmailMessage()
-    msg["From"] = cfg["MAIL_FROM"]
-    msg["To"] = to
-    msg["Subject"] = subject
-    msg.set_content(body)
-    if cfg.get("TESTING"):
-        return "logged"
-    if not cfg.get("MAIL_SERVER"):
-        os.makedirs(cfg["OUTBOX_FOLDER"], exist_ok=True)
-        name = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6] + ".eml"
-        with open(os.path.join(cfg["OUTBOX_FOLDER"], name), "wb") as fh:
-            fh.write(bytes(msg))
-        current_app.logger.info("Email to %s logged to outbox: %s", to, subject)
+    if cfg.get("TESTING") and not cfg.get("EMAIL_TEST_SEND"):
         return "logged"
     try:
+        if cfg.get("BREVO_API_KEY"):
+            _send_brevo(cfg, to, subject, body)
+            return "sent"
+        msg = EmailMessage()
+        msg["From"] = cfg["MAIL_FROM"]
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg.set_content(body)
+        if not cfg.get("MAIL_SERVER"):
+            os.makedirs(cfg["OUTBOX_FOLDER"], exist_ok=True)
+            name = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6] + ".eml"
+            with open(os.path.join(cfg["OUTBOX_FOLDER"], name), "wb") as fh:
+                fh.write(bytes(msg))
+            current_app.logger.warning("Email NOT sent (no BREVO_API_KEY or MAIL_SERVER set): %s", subject)
+            return "logged"
         with smtplib.SMTP(cfg["MAIL_SERVER"], cfg["MAIL_PORT"], timeout=10) as smtp:
             if cfg["MAIL_USE_TLS"]:
                 smtp.starttls()
@@ -55,7 +78,11 @@ def send_email(to, subject, body):
                 smtp.login(cfg["MAIL_USERNAME"], cfg["MAIL_PASSWORD"])
             smtp.send_message(msg)
         return "sent"
-    except Exception as exc:  # never let mail failure break a decision
+    except urllib.error.HTTPError as exc:  # never let mail failure break a decision
+        detail = exc.read()[:300].decode("utf-8", "replace")
+        current_app.logger.warning("Email to %s failed: Brevo %s %s", to, exc.code, detail)
+        return "failed"
+    except Exception as exc:
         current_app.logger.warning("Email to %s failed: %s", to, exc)
         return "failed"
 

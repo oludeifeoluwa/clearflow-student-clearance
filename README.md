@@ -13,15 +13,15 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Open http://127.0.0.1:5000. The database and demo data are created on first run.
+Open http://127.0.0.1:5000. The database and demo data are created on first run. Demo accounts are only created this way (local debug mode) or with `DEMO_MODE=1` / `init-db --demo`, because their password is public.
 
 **Demo accounts** (password `Password123`):
 
 | Role | Sign in with |
 |---|---|
 | Student | `21010306001`, `21010306014`, `20020106009` |
-| Head of Dept (Computer Science) | `hod.csc@mtu.edu.ng` |
-| Faculty Officer (Science) | `faculty.sci@mtu.edu.ng` |
+| Head of Dept (Computer Science; other departments likewise) | `hod.csc@mtu.edu.ng` |
+| Faculty Officer (Science; also `eng`, `mgs`, `art`) | `faculty.sci@mtu.edu.ng` |
 | Library / Bursary / Student Affairs / Hostels / Sports / Registry | `library@`, `bursary@`, `affairs@`, `hostels@`, `sports@`, `registry@mtu.edu.ng` |
 | Administrator | `admin@mtu.edu.ng` |
 
@@ -43,11 +43,15 @@ To start again from a clean state, delete the `instance/` folder.
 | 4 Database tables: Students, Users, Faculties/Departments/Offices, Requests, Decisions (+ history), Documents, Notifications, Certificates, Audit logs | `models.py` |
 | 8 Security | see below |
 | 3 Backup & recovery | Admin → Settings & backup, or `flask --app run backup` / `restore` |
-| 11 Testing | `pytest` (18 tests: unit, integration, access control) |
+| 11 Testing | `pytest` (42 tests: unit, integration, access control) |
 | Admin rules | Academic session and turnaround SLA (officers see items past SLA) set from the admin console |
 
 ### Security measures
+- Self-registered students must confirm their email before submitting. This applies only when `MAIL_SERVER` is set (or in local debug mode). An administrator can confirm an account by hand. To accept only students in the registry, turn on *Require a matching registry record* in Settings.
+- Documents can't be deleted once an application has been submitted, except a new upload that no office has acted on yet.
+- Verification recomputes each certificate's seal. If a name or matric number changes after issue, the certificate stops verifying until an administrator re-seals it. Seals depend on `SECRET_KEY`, so changing the key means re-sealing every certificate.
 - Passwords are hashed with Werkzeug (scrypt), with a strength check. Accounts lock for 15 minutes after 5 failed sign-ins.
+- Links in emails use the configured site address, never the request's Host header. Redirects only go to pages on this site.
 - Every POST carries a CSRF token. Sessions expire after 30 minutes of inactivity (configurable) and are invalidated when the password changes.
 - Access is role-based (student / officer / admin) **and** record-based. Officers see only their office's requests, limited to their department or faculty where that applies.
 - Uploads accept only PDF, PNG and JPG, checked by extension **and** file signature, up to 5 MB each. Files get random names, are stored outside the web root, and are served only after an authorisation check.
@@ -59,12 +63,15 @@ To start again from a clean state, delete the `instance/` folder.
 | Variable | Purpose |
 |---|---|
 | `SECRET_KEY` | **Required.** Long random string |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First administrator, created by `init-db`. Also replaces the demo password if that administrator still uses it |
 | `DATABASE_URL` | e.g. `postgresql+psycopg://user:pass@host/clearance` or `mysql+pymysql://...` |
+| `SITE_URL` | **Required**, except on Render, which supplies its own address. The site's public address, e.g. `https://clearance.mtu.edu.ng`. Used for links in emails. On Render, set it if you use a custom domain |
+| `BEHIND_PROXY` | Number of trusted proxies in front of the app (`0` = none). Decides which IP address the audit log records |
 | `SESSION_COOKIE_SECURE=1` | Send cookies only over HTTPS |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Real email delivery |
 | `MAX_UPLOAD_MB`, `SESSION_TIMEOUT_MINUTES`, `INSTITUTION_NAME` | Tuning |
 
-Serve the app behind HTTPS with a WSGI server, for example `waitress-serve --port 8000 run:app` or `gunicorn run:app`. Set `FLASK_DEBUG=0` so the demo-account panel is hidden. For a fresh database without demo data, run `flask --app run init-db --no-demo`, then create the first administrator.
+Serve the app behind HTTPS with a WSGI server, for example `waitress-serve --port 8000 run:app` or `gunicorn run:app`. Run `flask --app run init-db` first: it creates the tables and starter faculties, offices and workflows, but no demo accounts. Create the first administrator with `ADMIN_EMAIL` / `ADMIN_PASSWORD` or `flask --app run create-admin`.
 
 ## Deploy to Render
 
@@ -72,9 +79,12 @@ The repo includes a Render Blueprint (`render.yaml`): a free Python web service 
 
 1. Open https://dashboard.render.com/blueprint/new?repo=https://github.com/oludeifeoluwa/clearflow-student-clearance
 2. Connect GitHub when asked and give Render access to this repository.
-3. Click **Apply**. The first deploy creates the tables and demo data automatically.
+3. Enter `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the first administrator.
+4. Click **Apply**. The first deploy creates the tables, starter offices and that administrator.
 
-Notes: uploaded documents are stored in the database, so they survive redeploys. Render's free web services sleep after 15 minutes idle (first request then takes ~1 minute), and free Postgres databases expire after 30 days. Set `DEMO_MODE=0` to hide the demo-accounts panel.
+If your site was deployed before this change, it still has the demo accounts. Set `ADMIN_EMAIL=admin@mtu.edu.ng` and a new `ADMIN_PASSWORD`, redeploy, then change or deactivate the other accounts listed in the deploy log.
+
+Notes: uploaded documents are stored in the database, so they survive redeploys. Render's free web services sleep after 15 minutes idle (first request then takes ~1 minute), and free Postgres databases expire after 30 days.
 
 ## Tests
 

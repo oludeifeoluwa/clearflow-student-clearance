@@ -8,6 +8,11 @@
     <a class="btn btn-primary" href="{{ url_for('admin.user_new') }}">{{ icon('plus', 15) }} New user</a></div>
 </div>
 
+{% if gaps %}
+<div class="alert alert-warning" style="margin-bottom:18px">{{ icon('alert') }}<div style="flex:1"><strong>Some students have no officer to clear them.</strong> Their applications will stop at these offices:
+  <ul style="margin:6px 0 0;padding-left:18px">{% for office, missing in gaps %}<li><b>{{ office.name }}</b>: {{ missing|join(', ') }}</li>{% endfor %}</ul></div>
+  <a class="btn btn-sm" href="{{ url_for('admin.user_new', role='officer') }}">Add officer</a></div>
+{% endif %}
 {% set rate = ((100 * stats.completed / stats.submitted) if stats.submitted else 0) %}
 <div class="kpis">
   <a class="card kpi" href="{{ url_for('admin.users', role='student') }}" style="color:inherit;text-decoration:none"><div class="kpi-top"><span class="kpi-label">Registered students</span><span class="kpi-ic">{{ icon('users', 17) }}</span></div><div class="kpi-value">{{ stats.students }}</div><div class="kpi-foot">{{ stats.submitted }} applications submitted</div></a>
@@ -26,8 +31,8 @@
     <div class="field"><label for="current_session">Clearance academic session</label><input class="input" id="current_session" name="current_session" value="{{ current_session }}" pattern="\d{4}/\d{4}"></div>
     <div class="field"><label for="sla_hours">Turnaround SLA threshold</label>
       <select class="input" id="sla_hours" name="sla_hours">{% for h, lbl in [(24,'24 hours (Express)'),(48,'48 hours (Standard institutional SLA)'),(72,'72 hours'),(120,'5 days')] %}<option value="{{ h }}" {{ 'selected' if sla_hours == h }}>{{ lbl }}</option>{% endfor %}</select></div>
-    <div class="field"><label>Certificate release policy</label>
-      <div class="row" style="gap:8px"><input class="input" value="Automatic on 100% mandatory sign-off" readonly><button class="btn btn-primary" style="height:44px">Save</button></div></div>
+    <div class="field"><label for="release_policy">Certificate release policy</label>
+      <div class="row" style="gap:8px"><input class="input" id="release_policy" value="Automatic on 100% mandatory sign-off" readonly><button class="btn btn-primary" style="height:44px">Save</button></div></div>
   </form>
   {% if categories %}<div class="row wrap small muted" style="margin-top:16px;gap:16px">{% for c in categories %}<span class="row" style="gap:6px">{{ icon('calendar', 14) }} <b style="color:var(--ink-2)">{{ c.name }}</b> {{ c.period_start|d }} – {{ c.period_end|d }} <a href="{{ url_for('admin.category', cid=c.id) }}">edit</a></span>{% endfor %}</div>{% endif %}
 </section>
@@ -36,7 +41,7 @@
   <div><h2>Clearance Units &amp; Assigned Officers</h2><p>Officer assignments, workload and mandatory proof documents per desk.</p></div>
   <div class="actions"><a class="btn btn-sm" href="{{ url_for('admin.categories') }}">{{ icon('workflow', 14) }} Reorder Routing</a><a class="btn btn-sm" href="{{ url_for('admin.users', role='officer') }}">{{ icon('users', 14) }} Manage Officers</a></div>
 </div>
-<section class="card"><div class="table-wrap"><table class="table">
+<section class="card"><div class="table-wrap" tabindex="0" role="region" aria-label="Clearance offices"><table class="table">
   <thead><tr><th>Seq</th><th>Clearance Unit / Office</th><th>Assigned Officers</th><th class="hide-sm">Mandatory Requirements</th><th>Queue</th><th>Status / Actions</th></tr></thead>
   <tbody>{% for o in offices %}
     <tr>

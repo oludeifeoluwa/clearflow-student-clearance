@@ -1,4 +1,6 @@
 """Student area: dashboard, profile, application wizard, tracking, certificate."""
+import re
+
 from flask import (Blueprint, abort, flash, g, redirect, render_template, request,
                    url_for)
 from sqlalchemy import or_
@@ -6,9 +8,9 @@ from sqlalchemy import or_
 from ..extensions import db
 from ..models import (Announcement, ClearanceCategory, ClearanceDecision,
                       ClearanceRequest, DocumentRequirement, Notification, Setting)
-from ..security import audit, roles_required
-from ..services import (WorkflowError, can_start, delete_document, missing_requirements,
-                        qr_svg, resubmit, save_upload, submit, verify_url)
+from ..security import audit, roles_required, safe_path
+from ..services import (WorkflowError, can_delete_document, can_start, delete_document,
+                        missing_requirements, qr_svg, resubmit, save_upload, seal_intact, submit, verify_url)
 
 bp = Blueprint("student", __name__, url_prefix="/student")
 
@@ -20,8 +22,9 @@ def _student():
 
 
 def _own_request(ref, draft_only=False):
+    draft_id = int(ref) if re.fullmatch(r"[0-9]{1,9}", ref) else -1
     req = ClearanceRequest.query.filter(
-        or_(ClearanceRequest.reference == ref, ClearanceRequest.id == (int(ref) if ref.isdigit() else -1))
+        or_(ClearanceRequest.reference == ref, ClearanceRequest.id == draft_id)
     ).first_or_404()
     if req.student_id != _student().id:
         abort(404)
@@ -142,8 +145,9 @@ def documents(ref):
         except WorkflowError as e:
             db.session.rollback()
             flash(str(e), "danger")
-        return redirect(request.form.get("back") or url_for("student.documents", ref=_key(req)))
-    return render_template("student/documents.html", req=req, step=2, missing=missing_requirements(req))
+        return redirect(safe_path(request.form.get("back")) or url_for("student.documents", ref=_key(req)))
+    return render_template("student/documents.html", req=req, step=2, missing=missing_requirements(req),
+                           can_delete=can_delete_document)
 
 
 @bp.route("/applications/<ref>/documents/<int:doc_id>/delete", methods=["POST"])
@@ -153,13 +157,14 @@ def delete_doc(ref, doc_id):
     doc = next((d for d in req.documents if d.id == doc_id), None)
     if doc is None:
         abort(404)
-    if req.status != "draft" and req.status != "action_required":
-        flash("Documents can't be removed while offices are reviewing them.", "warning")
+    if not can_delete_document(doc):
+        flash("This document is part of your submitted application, so it can't be removed. "
+              "Upload a corrected copy instead.", "warning")
     else:
         delete_document(doc)
         db.session.commit()
         flash("Document removed.", "info")
-    return redirect(request.form.get("back") or url_for("student.documents", ref=_key(req)))
+    return redirect(safe_path(request.form.get("back")) or url_for("student.documents", ref=_key(req)))
 
 
 @bp.route("/applications/<ref>/review", methods=["GET", "POST"])
@@ -234,4 +239,4 @@ def certificate(ref):
     cert = req.certificate
     url = verify_url(cert)
     return render_template("shared/certificate.html", req=req, cert=cert, qr=qr_svg(url), verify_link=url,
-                           registrar=Setting.get("registrar_name"))
+                           seal_ok=seal_intact(cert), registrar=Setting.get("registrar_name"))

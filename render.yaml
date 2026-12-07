@@ -7,7 +7,7 @@ services:
     plan: free
     region: frankfurt
     buildCommand: pip install -r requirements.txt
-    # init-db creates tables and, on an empty database only, the demo data
+    # init-db creates tables, starter offices and the first administrator (no demo accounts)
     startCommand: flask --app run init-db && gunicorn run:app --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT
     healthCheckPath: /
     autoDeploy: true
@@ -20,6 +20,7 @@ services:
         fromDatabase:
           name: clearflow-db
           property: connectionString
+      # Links in emails use Render's own address. With a custom domain, also set SITE_URL.
       - key: BEHIND_PROXY
         value: "1"
       - key: SESSION_COOKIE_SECURE
@@ -28,6 +29,11 @@ services:
         value: https
       - key: DEMO_MODE
         value: "0"
+      # First administrator. Sign in with these, then change the password in the app.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: INSTITUTION_NAME
         value: Mountain Top University
       # Optional real email delivery (leave unset to keep emails in the app only)

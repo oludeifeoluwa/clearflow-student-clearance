@@ -5,14 +5,14 @@
 {% block body %}
 <div class="auth-split">
   <aside class="auth-side" aria-hidden="true">
-    {% set logo_sub = institution %}{% set logo_class = 'on-dark' %}{% include "_logo.html" %}
+    {% set logo_sub = institution %}{% set logo_class = 'on-dark' %}{% set logo_decorative = true %}{% include "_logo.html" %}
     <div class="auth-arch"><img src="{{ url_for('static', filename='img/campus.jpg') }}" alt=""></div>
     <div class="auth-chip"><span class="pi">{{ icon('shield-check', 17) }}</span><div><b>{% block chip_title %}One form, every office{% endblock %}</b><span>{% block chip_sub %}Track each sign-off live.{% endblock %}</span></div></div>
     <p class="auth-quote">{% block quote %}“I cleared from my hostel room in two days. I never stood in a single queue.”{% endblock %}<span>{% block quote_by %}Final-year student, {{ current_session }}{% endblock %}</span></p>
   </aside>
   <div class="auth-pane">
     <header class="auth-top">
-      <span class="auth-top-logo">{% set logo_sub = 'Student Clearance Portal' %}{% set logo_class = '' %}{% include "_logo.html" %}</span>
+      <span class="auth-top-logo">{% set logo_sub = 'Student Clearance Portal' %}{% set logo_class = '' %}{% set logo_decorative = false %}{% include "_logo.html" %}</span>
       <a class="back" href="{{ url_for('public.home') }}">{{ icon('arrow-left', 15) }} Back to homepage</a>
     </header>
     <main class="auth-main">

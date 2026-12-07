@@ -17,7 +17,7 @@
   <section class="card">
     <div class="card-head"><div><h2>Office decisions</h2><div class="sub">Fix any rejection here and resubmit it to that office.</div></div></div>
     {% call(d) office_list(stages, show_officer=true) %}
-      {% if d.status == 'rejected' %}
+      {% if d.status == 'rejected' and req.status == 'action_required' %}
       <form method="post" action="{{ url_for('student.resubmit_decision', ref=req.reference, decision_id=d.id) }}" class="stack-sm" style="margin-top:12px">
         {{ csrf_field() }}
         <label for="resp-{{ d.id }}" class="small">What did you fix?</label>

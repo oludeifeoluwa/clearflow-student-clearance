@@ -77,6 +77,11 @@ class ClearanceCategory(TimestampMixin, db.Model):
             return False
         return self.is_active
 
+    @property
+    def can_complete(self):
+        """Applications finish when every mandatory office approves, so at least one is needed."""
+        return any(s.is_mandatory and s.office.is_active for s in self.steps)
+
     def level_eligible(self, level):
         levels = [l.strip() for l in (self.eligible_levels or "").split(",") if l.strip()]
         return not levels or str(level) in levels
@@ -134,6 +139,11 @@ class User(TimestampMixin, db.Model):
     position = db.Column(db.String(100), default="")
 
     student = db.relationship("Student", back_populates="user", uselist=False)
+    email_check = db.relationship("EmailVerification", back_populates="user", uselist=False)
+
+    @property
+    def email_pending(self):
+        return self.email_check is not None and self.email_check.verified_at is None
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -149,6 +159,15 @@ class User(TimestampMixin, db.Model):
     @property
     def first_name(self):
         return self.full_name.split()[0] if self.full_name else ""
+
+
+class EmailVerification(TimestampMixin, db.Model):
+    """Created when a student self-registers. Accounts without a row (created by an admin, or
+    before this check existed) count as confirmed. A separate table, so existing databases
+    need no migration."""
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), primary_key=True)
+    verified_at = db.Column(db.DateTime)
+    user = db.relationship("User", back_populates="email_check")
 
 
 class Student(TimestampMixin, db.Model):
@@ -240,7 +259,8 @@ class ClearanceRequest(TimestampMixin, db.Model):
 
 class ClearanceDecision(db.Model):
     """Current state of one office for one request."""
-    STATUSES = ("waiting", "pending", "approved", "rejected")
+    # skipped: an optional office that hadn't decided when the application was completed
+    STATUSES = ("waiting", "pending", "approved", "rejected", "skipped")
 
     id = db.Column(db.Integer, primary_key=True)
     request_id = db.Column(db.Integer, db.ForeignKey("clearance_request.id"), nullable=False)
@@ -272,7 +292,7 @@ class DecisionLog(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     decision_id = db.Column(db.Integer, db.ForeignKey("clearance_decision.id"), nullable=False)
     actor_id = db.Column(db.Integer, db.ForeignKey("user.id"))
-    action = db.Column(db.String(30), nullable=False)  # approved, rejected, resubmitted, activated
+    action = db.Column(db.String(30), nullable=False)  # approved, rejected, reupload, resubmitted, activated, closed
     comment = db.Column(db.Text, default="")
     decision = db.relationship("ClearanceDecision", back_populates="logs")
     actor = db.relationship("User")

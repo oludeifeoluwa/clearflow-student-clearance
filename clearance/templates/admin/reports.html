@@ -13,7 +13,7 @@
 <div class="grid grid-2">
   {% for title, data in [('By category', by_cat), ('By department', by_dept)] %}
   <section class="card"><div class="card-head"><h2>{{ title }}</h2></div>
-    <div class="table-wrap"><table class="table compact">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ title }}"><table class="table compact">
       <thead><tr><th>{{ title[3:]|title }}</th><th>Total</th><th>Cleared</th><th>Pending</th><th>Rejected</th><th style="width:120px"></th></tr></thead>
       <tbody>{% for name, b in data|dictsort %}
         <tr><td class="t-title">{{ name }}</td><td>{{ b.total }}</td><td>{{ b.completed }}</td><td>{{ b.in_progress }}</td><td>{{ b.action_required }}</td>
@@ -22,7 +22,7 @@
   {% endfor %}
   <section class="card" style="grid-column:1/-1"><div class="card-head"><div><h2>By office</h2><div class="sub">Decisions on the applications above</div></div>
     <div class="legend"><span><i class="seg-approved"></i>Approved</span><span><i class="seg-pending"></i>Pending</span><span><i class="seg-rejected"></i>Rejected</span><span><i class="seg-waiting"></i>Queued</span></div></div>
-    <div class="table-wrap"><table class="table compact"><tbody>{% for name, b in by_office|dictsort %}{% set t = (b.approved + b.pending + b.rejected + b.waiting) or 1 %}
+    <div class="table-wrap" tabindex="0" role="region" aria-label="By office"><table class="table compact"><tbody>{% for name, b in by_office|dictsort %}{% set t = (b.approved + b.pending + b.rejected + b.waiting) or 1 %}
       <tr><td class="t-title" style="width:230px">{{ name }}</td>
         <td><div class="bar-stack">{% for k in ('approved','pending','rejected','waiting') %}<span class="seg-{{ k }}" style="width:{{ 100 * b[k] / t }}%"></span>{% endfor %}</div></td>
         <td class="t-sub nowrap" style="width:220px">{{ b.approved }} approved · {{ b.pending }} pending · {{ b.rejected }} rejected</td></tr>

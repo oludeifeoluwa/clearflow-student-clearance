@@ -9,6 +9,8 @@
   {% if user.id %}<p>Created {{ user.created_at|d }} · last sign-in {{ user.last_login_at|dt }}</p>{% endif %}</div>
   {% if user.id and user.id != g.user.id %}<form method="post" action="{{ url_for('admin.user_toggle', uid=user.id) }}" data-confirm="{{ 'Deactivate' if user.is_active else 'Reactivate' }} this account?">{{ csrf_field() }}
     <button class="btn {{ 'btn-bad' if user.is_active }}">{{ icon('power', 16) }} {{ 'Deactivate' if user.is_active else 'Reactivate' }}</button></form>{% endif %}</div>
+{% if user.id and user.email_pending %}<div class="alert alert-warning" style="margin-bottom:20px">{{ icon('mail') }}<div style="flex:1">This student hasn't confirmed their email, so they can't submit yet. Confirm it yourself only after checking their identity.</div>
+  <form method="post" action="{{ url_for('admin.user_confirm_email', uid=user.id) }}">{{ csrf_field() }}<button class="btn btn-sm">Confirm email</button></form></div>{% endif %}
 {% if errors %}<div class="alert alert-danger" style="margin-bottom:20px">{{ icon('x-circle') }}<div>Please fix the highlighted fields.</div></div>{% endif %}
 <form method="post" class="card" style="max-width:820px" novalidate>
   {{ csrf_field() }}

@@ -13,16 +13,18 @@ import string
 import uuid
 from datetime import datetime
 from email.message import EmailMessage
+from urllib.parse import urlsplit
 
 import qrcode
 import qrcode.image.svg
-from flask import current_app, url_for
+from flask import current_app, has_request_context, request, url_for
 from sqlalchemy import or_
 
 from .extensions import db
-from .models import (Certificate, ClearanceDecision, ClearanceRequest, DecisionLog,
-                     Document, Notification, Office, Setting, Student, User)
-from .security import audit
+from .models import (Certificate, ClearanceCategory, ClearanceDecision, ClearanceRequest, DecisionLog,
+                     Department, Document, EmailVerification, Faculty, Notification, Office, Setting,
+                     Student, User, WorkflowStep)
+from .security import audit, make_email_token, make_reset_token
 
 
 class WorkflowError(Exception):
@@ -73,11 +75,44 @@ def notify(user, title, message, kind="info", link="", email=True):
 
 
 def _external(path):
-    try:
-        root = url_for("public.home", _external=True).rstrip("/")
-    except RuntimeError:
-        root = ""
+    """Full address for a link in an email. The request's Host header can be forged, so it is only
+    used when it names this computer (local development)."""
+    root = current_app.config.get("SITE_URL")
+    if not root:
+        root = "http://127.0.0.1:5000"
+        if has_request_context() and urlsplit(request.host_url).hostname in ("localhost", "127.0.0.1", "::1"):
+            root = request.host_url.rstrip("/")
+        else:
+            current_app.logger.error("SITE_URL is not set, so links in emails will not work.")
     return root + path
+
+
+def password_reset_link(user):
+    return _external(url_for("auth.reset_password", token=make_reset_token(user)))
+
+
+# =========================================================== email confirmation
+def email_check_available():
+    """Without SMTP a deployed site can't deliver the link, so nobody could ever confirm."""
+    return bool(current_app.config.get("MAIL_SERVER") or current_app.debug or current_app.testing)
+
+
+def require_email_check(user):
+    db.session.add(EmailVerification(user=user))
+
+
+def mark_email_confirmed(user):
+    if user.email_pending:
+        user.email_check.verified_at = datetime.now()
+
+
+def send_confirmation(user):
+    """Email the confirmation link. Returns (link, delivery status)."""
+    link = _external(url_for("auth.confirm_email", token=make_email_token(user)))
+    status = send_email(user.email, "Confirm your email for the clearance portal",
+                        f"Dear {user.full_name},\n\nOpen this link within three days, while signed in, to confirm "
+                        f"your email address:\n{link}\n\nIf you didn't create this account, ignore this email.")
+    return link, status
 
 
 # =========================================================== references
@@ -102,7 +137,6 @@ def officer_decisions_query(officer):
     if office and office.scope == "department" and officer.scope_department_id:
         q = q.filter(Student.department_id == officer.scope_department_id)
     elif office and office.scope == "faculty" and officer.scope_faculty_id:
-        from .models import Department
         q = q.join(Department, Student.department_id == Department.id).filter(
             Department.faculty_id == officer.scope_faculty_id)
     return q
@@ -122,6 +156,28 @@ def officers_for(decision):
     elif decision.office.scope == "faculty":
         q = q.filter(or_(User.scope_faculty_id == student.department.faculty_id, User.scope_faculty_id.is_(None)))
     return q.all()
+
+
+def staffing_gaps():
+    """Offices in an active workflow with nobody to review some students: [(office, [who is uncovered])]."""
+    routed = (db.session.query(WorkflowStep.office_id).join(ClearanceCategory)
+              .filter(ClearanceCategory.is_active.is_(True)))
+    offices = Office.query.filter(Office.is_active.is_(True), Office.id.in_(routed)).order_by(Office.id).all()
+    departments = Department.query.order_by(Department.name).all()
+    faculties = [f for f in Faculty.query.order_by(Faculty.name) if f.departments]
+    gaps = []
+    for office in offices:
+        officers = [u for u in office.officers if u.is_active and u.role == "officer"]
+        if office.scope == "institution":
+            missing = [] if officers else ["all students"]
+        else:
+            attr, units = (("scope_department_id", departments) if office.scope == "department"
+                           else ("scope_faculty_id", faculties))
+            covered = {getattr(u, attr) for u in officers}  # None = covers everyone
+            missing = [] if None in covered else [x.name for x in units if x.id not in covered]
+        if missing:
+            gaps.append((office, missing))
+    return gaps
 
 
 # =========================================================== documents
@@ -165,6 +221,18 @@ def save_upload(req, owner, file_storage, doc_type, requirement=None):
     return doc
 
 
+def can_delete_document(doc):
+    """Drafts are free to change. After submission a file is evidence: it can only be taken back
+    if no office has acted, and nothing was submitted or resubmitted, since it was uploaded."""
+    req = doc.request
+    if req.status == "draft":
+        return True
+    if req.status != "action_required":
+        return False
+    events = [t for d in req.decisions for t in (d.decided_at, d.activated_at) if t]
+    return not events or doc.uploaded_at > max(events)
+
+
 def delete_document(doc):
     path = os.path.join(current_app.config["UPLOAD_FOLDER"], doc.stored_name)
     db.session.delete(doc)
@@ -189,8 +257,8 @@ def can_start(student, category):
         ClearanceRequest.status.in_(["draft", "in_progress", "action_required", "completed"])).first()
     if open_req:
         return False, "You already have a clearance application in this category."
-    if not category.steps:
-        return False, "This category has no clearance offices configured yet."
+    if not category.can_complete:
+        return False, "This category has no mandatory clearance office yet, so it can't be completed."
     return True, ""
 
 
@@ -199,11 +267,15 @@ def submit(req, user):
         raise WorkflowError("This application has already been submitted.")
     if not req.category.period_open:
         raise WorkflowError("The clearance period for this category is closed.")
+    if not req.category.can_complete:
+        raise WorkflowError("This category has no mandatory clearance office yet. Contact the Academic Registry.")
     missing = missing_requirements(req)
     if missing:
         raise WorkflowError("Upload the required documents first: " + ", ".join(m.name for m in missing))
     if not req.declaration:
         raise WorkflowError("You must accept the declaration before submitting.")
+    if user.email_pending:
+        raise WorkflowError("Confirm your email address before submitting. Use the link we emailed you.")
     if not req.reference:
         req.reference = new_reference(req.category)
     req.status = "in_progress"
@@ -232,12 +304,25 @@ def _activate_next_stage(req):
             d.status = "pending"
             d.activated_at = datetime.now()
             db.session.add(DecisionLog(decision=d, action="activated", comment=f"Stage {stage} opened"))
-            for officer in officers_for(d):
+            officers = officers_for(d)
+            if not officers:
+                _warn_unstaffed(d)
+            for officer in officers:
                 notify(officer, "New clearance request",
                        f"{req.student.user.full_name} ({req.student.matric_no}) is awaiting {d.office.name} clearance.",
                        "info", url_for("officer.review", decision_id=d.id), email=False)
         if any(d.is_mandatory and d.status != "approved" for d in in_stage):
             break
+
+
+def _warn_unstaffed(decision):
+    req = decision.request
+    student = req.student
+    for admin in User.query.filter_by(role="admin", is_active=True).all():
+        notify(admin, f"No officer for {decision.office.name}",
+               f"{req.reference} ({student.user.full_name}, {student.department.name}) is waiting for "
+               f"{decision.office.name}, but no active officer covers this student. Assign one to unblock it.",
+               "warning", url_for("admin.application", rid=req.id), email=False)
 
 
 def decide(decision, officer, action, comment="", missing_docs=None):
@@ -297,8 +382,29 @@ def decide(decision, officer, action, comment="", missing_docs=None):
     notify(student_user, f"Cleared by {decision.office.name}",
            f"{decision.office.name} approved your clearance ({req.reference})."
            + (f" Note: {comment}" if comment else ""), "success", link)
-    _activate_next_stage(req)
     _refresh_status(req)
+    if req.status != "completed":
+        _activate_next_stage(req)
+
+
+def _close_open_reviews(req):
+    """Optional offices that haven't decided by completion no longer need to."""
+    closed = [d for d in req.decisions if d.status in ("pending", "waiting")]
+    for d in closed:
+        d.status = "skipped"
+        db.session.add(DecisionLog(decision=d, action="closed",
+                                   comment="Application completed; this optional review is no longer needed."))
+    return len(closed)
+
+
+def close_leftover_reviews():
+    """Repair applications completed before optional reviews were closed automatically."""
+    reqs = ClearanceRequest.query.filter(
+        ClearanceRequest.status == "completed",
+        ClearanceRequest.decisions.any(ClearanceDecision.status.in_(["pending", "waiting"]))).all()
+    closed = sum(_close_open_reviews(r) for r in reqs)
+    db.session.commit()
+    return closed
 
 
 def _refresh_status(req):
@@ -306,6 +412,7 @@ def _refresh_status(req):
     if mandatory and all(d.status == "approved" for d in mandatory):
         req.status = "completed"
         req.completed_at = datetime.now()
+        _close_open_reviews(req)
         cert = issue_certificate(req)
         notify(req.student.user, "Clearance complete 🎓",
                f"All offices have cleared your {req.category.name} application. "
@@ -322,6 +429,8 @@ def resubmit(decision, user, response):
     req = decision.request
     if req.student.user_id != user.id:
         raise WorkflowError("Not your application.")
+    if req.status not in ("in_progress", "action_required"):
+        raise WorkflowError("This application is already complete, so nothing needs resubmitting.")
     if decision.status != "rejected":
         raise WorkflowError("Only rejected offices can be resubmitted.")
     response = (response or "").strip()
@@ -361,6 +470,11 @@ def certificate_digest(cert):
     payload = "|".join([cert.number, s.matric_no, s.user.full_name, cert.request.category.code,
                         cert.issued_at.isoformat(timespec="seconds")])
     return hmac.new(current_app.config["SECRET_KEY"].encode(), payload.encode(), hashlib.sha256).hexdigest()
+
+
+def seal_intact(cert):
+    """False when the sealed facts (name, matric number, category, issue date) changed after issue."""
+    return bool(cert.digest) and hmac.compare_digest(cert.digest, certificate_digest(cert))
 
 
 def qr_svg(data):

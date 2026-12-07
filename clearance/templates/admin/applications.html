@@ -7,7 +7,7 @@
 {% include "admin/_filters.html" %}
 <section class="card">
   {% if page.items %}
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Applications"><table class="table">
     <thead><tr><th>Student</th><th>Reference</th><th class="hide-sm">Category</th><th>Offices</th><th class="hide-sm">Submitted</th><th>Status</th></tr></thead>
     <tbody>{% for r in page.items %}{% set s = r.student %}{% set c = r.counts() %}{% set total = r.decisions|length or 1 %}
       <tr class="clickable" data-href="{{ url_for('admin.application', rid=r.id) }}">

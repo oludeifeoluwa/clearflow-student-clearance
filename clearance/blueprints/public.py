@@ -6,7 +6,7 @@ from flask import Blueprint, g, redirect, render_template, request, url_for
 from ..extensions import db
 from ..models import Certificate, ClearanceCategory, Office
 from ..security import audit, home_for
-from ..services import qr_svg
+from ..services import qr_svg, seal_intact
 
 bp = Blueprint("public", __name__)
 
@@ -42,6 +42,8 @@ def verify():
             cert = None
         elif cert.is_revoked:
             result = "revoked"
+        elif not seal_intact(cert):
+            result = "altered"
         else:
             result = "valid"
             cert.verify_count += 1

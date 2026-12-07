@@ -6,7 +6,7 @@
 <nav class="tabs"><a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if not action }}">All</a>
   {% for p in prefixes %}<a href="{{ url_for('admin.audit_log', action=p) }}" class="{{ 'active' if action == p }}">{{ p|title }}</a>{% endfor %}</nav>
 <section class="card">
-  <div class="table-wrap"><table class="table compact">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Audit log"><table class="table compact">
     <thead><tr><th>When</th><th>Action</th><th>User</th><th class="hide-sm">Target</th><th class="hide-sm">Details</th><th class="hide-sm">IP</th></tr></thead>
     <tbody>{% for a in page.items %}
       <tr><td class="t-sub nowrap">{{ a.created_at|dt('%d %b %H:%M:%S') }}</td>

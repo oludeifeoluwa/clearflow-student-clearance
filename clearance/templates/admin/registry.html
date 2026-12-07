@@ -5,7 +5,7 @@
   <form class="input-icon" method="get" style="width:280px;max-width:100%">{{ icon('search', 16) }}<input class="input" name="q" value="{{ q }}" placeholder="Search matric or name" aria-label="Search registry"></form></div>
 <div class="split">
   <section class="card">
-    <div class="table-wrap"><table class="table">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Student registry"><table class="table">
       <thead><tr><th>Matric no.</th><th>Name</th><th class="hide-sm">Department</th><th>Level</th><th>Account</th></tr></thead>
       <tbody>{% for r in records %}
         <tr><td class="mono small">{{ r.matric_no }}</td><td><div class="t-title">{{ r.full_name }}</div><div class="t-sub">{{ r.email }}</div></td>

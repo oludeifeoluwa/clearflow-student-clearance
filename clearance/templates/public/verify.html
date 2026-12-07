@@ -26,6 +26,9 @@
         {% elif result == 'revoked' %}
           <h2>Certificate revoked</h2>
           <p class="muted" style="margin-top:4px">Certificate <span class="mono">{{ cert.number }}</span> was issued but has been revoked by the Academic Registry{% if cert.revoked_reason %}: {{ cert.revoked_reason }}{% endif %}.</p>
+        {% elif result == 'altered' %}
+          <h2>Seal doesn't match</h2>
+          <p class="muted" style="margin-top:4px">Certificate <span class="mono">{{ cert.number }}</span> exists, but the student record has changed since it was sealed, so we can't confirm it. Contact the Academic Registry at <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
         {% else %}
           <h2>No matching certificate</h2>
           <p class="muted" style="margin-top:4px">Nothing matches what you entered. Check the values carefully. A certificate number also needs its 8-character verification code. If it still fails, the document may not be genuine.</p>

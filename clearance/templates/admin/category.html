@@ -36,7 +36,7 @@
 
     <section class="card">
       <div class="card-head"><div><h2>Required documents</h2><div class="sub">Students must upload every required item before submitting.</div></div></div>
-      <div class="table-wrap"><table class="table compact"><tbody>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Required documents"><table class="table compact"><tbody>
         {% for r in cat.requirements %}
           <tr><td><div class="t-title">{{ r.name }}</div><div class="t-sub">{{ r.description }}{% if r.office %} · {{ r.office.name }}{% endif %}</div></td>
             <td>{% if r.is_required %}<span class="badge b-pending plain">Required</span>{% else %}<span class="tag">Optional</span>{% endif %}</td>

@@ -16,7 +16,7 @@
 </form>
 <section class="card">
   {% if page.items %}
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Users"><table class="table">
     <thead><tr><th>User</th><th>Role</th><th class="hide-sm">Assignment</th><th class="hide-sm">Last sign-in</th><th>Status</th><th></th></tr></thead>
     <tbody>{% for u in page.items %}
       <tr class="clickable" data-href="{{ url_for('admin.user_edit', uid=u.id) }}">

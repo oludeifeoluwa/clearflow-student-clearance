@@ -87,6 +87,10 @@
       </div>
     </header>
     <main class="page {% block page_class %}{% endblock %}" id="main">
+      {% if g.user.email_pending %}
+      <div class="alert alert-warning no-print" style="margin-bottom:18px">{{ icon('mail') }}<div style="flex:1"><strong>Confirm your email address.</strong> Open the link sent to {{ g.user.email }}. You can prepare your application now, but you can't submit it until then.</div>
+        <form method="post" action="{{ url_for('auth.resend_confirmation') }}">{{ csrf_field() }}<button class="btn btn-sm">Resend link</button></form></div>
+      {% endif %}
       {{ flashes() }}
       {% block content %}{% endblock %}
     </main>

@@ -1,7 +1,6 @@
-{# Requirement-by-requirement upload list. Needs: req, can_edit, back #}
+{# Requirement-by-requirement upload list. Needs: req, can_edit, can_delete(doc), back #}
 {% from "macros.html" import file_chip with context %}
 {% set key = req.reference or req.id %}
-{% set can_delete = can_edit and req.status in ('draft','action_required') %}
 <div class="req-list">
   {% for r in req.category.requirements %}
     {% set docs = req.documents|selectattr('requirement_id', 'equalto', r.id)|list %}
@@ -13,7 +12,7 @@
         {% if docs %}{% set d0 = docs[-1] %}
           <div class="req-desc">File: <b>{{ d0.original_name }}</b> ({{ d0.size_label }}) · Uploaded {{ d0.uploaded_at|d }}{% if docs|length > 1 %} · +{{ docs|length - 1 }} more{% endif %}</div>
           <div class="verified-line">{{ icon('check-circle', 13) }} Type &amp; integrity checked · SHA-256 {{ d0.sha256[:10] }}…</div>
-          {% if docs|length > 1 or can_delete %}<div>{% for d in docs %}{{ file_chip(d, can_delete, back) }}{% endfor %}</div>{% endif %}
+          {% if docs|length > 1 or can_delete(d0) %}<div>{% for d in docs %}{{ file_chip(d, can_delete(d), back) }}{% endfor %}</div>{% endif %}
         {% else %}
           <div class="req-desc">{{ r.description }}{% if r.office %}{{ ' · ' if r.description }}Checked by {{ r.office.name }}{% endif %}</div>
         {% endif %}
@@ -22,7 +21,7 @@
       <div class="req-actions">
         <form method="post" enctype="multipart/form-data" action="{{ url_for('student.documents', ref=key) }}">
           {{ csrf_field() }}<input type="hidden" name="requirement_id" value="{{ r.id }}"><input type="hidden" name="back" value="{{ back }}">
-          <label class="btn btn-sm {{ 'btn-primary' if not docs }} upload-btn">{{ icon('upload', 14) }}<span class="lbl">{{ 'Add / Replace' if docs else 'Upload' }}</span>
+          <label class="btn btn-sm {{ 'btn-primary' if not docs }} upload-btn">{{ icon('upload', 14) }}<span class="lbl">{{ ('Add / Replace' if req.status == 'draft' else 'Add new copy') if docs else 'Upload' }}</span>
             <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" data-autosubmit data-max="{{ config.MAX_UPLOAD_MB }}" aria-label="Upload {{ r.name }}"></label>
           <noscript><button class="btn btn-sm">Send</button></noscript>
         </form>
@@ -33,7 +32,7 @@
   {% set extra = req.documents|selectattr('requirement_id', 'none')|list %}
   {% if extra %}
   <div class="req"><span class="doc-ic">{{ icon('folder', 19) }}</span>
-    <div><div class="req-title">Other supporting documents</div><div>{% for d in extra %}{{ file_chip(d, can_delete, back) }}{% endfor %}</div></div><div></div></div>
+    <div><div class="req-title">Other supporting documents</div><div>{% for d in extra %}{{ file_chip(d, can_delete(d), back) }}{% endfor %}</div></div><div></div></div>
   {% endif %}
   {% if can_edit %}
   <form class="dropzone" method="post" enctype="multipart/form-data" action="{{ url_for('student.documents', ref=key) }}">

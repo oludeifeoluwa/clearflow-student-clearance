@@ -1,5 +1,5 @@
 {% set _parts = product.split(' ', 1) %}
-<a class="logo {{ logo_class|default('') }}" href="{{ url_for('public.home') }}" aria-label="{{ product }} home">
+<a class="logo {{ logo_class|default('') }}" href="{{ url_for('public.home') }}" aria-label="{{ product }} home"{% if logo_decorative %} tabindex="-1"{% endif %}>
   {% include "_mark.html" %}
   <span><div class="logo-name">{{ _parts[0] }}{% if _parts|length > 1 %}<span class="logo-flow"> {{ _parts[1] }}</span>{% endif %}</div><div class="logo-sub">{{ logo_sub|default('Student Clearance Portal') }}</div></span>
 </a>

@@ -137,7 +137,7 @@
 .office-tile.wide { grid-column: span 2; background: var(--green-d); color: #fff; border-color: transparent; }
 .office-tile.wide p { max-height: none; opacity: 1; color: rgba(236,226,248,.7); }
 .office-tile.wide .ot-i { background: rgba(127,217,154,.14); border-color: transparent; color: var(--lime); }
-.office-tile.wide .ot-n { color: rgba(236,226,248,.5); }
+.office-tile.wide .ot-n { color: rgba(236,226,248,.8); }
 
 /* ---------- schedule */
 .sched { display: grid; gap: 12px; }

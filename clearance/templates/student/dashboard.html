@@ -7,7 +7,7 @@
   {% set mand = latest.mandatory_decisions %}
   {% set cleared = mand|selectattr('status','equalto','approved')|list|length %}
   {% set pending = latest.decisions|selectattr('status','equalto','pending')|list %}
-  {% set rejected = latest.decisions|selectattr('status','equalto','rejected')|list %}
+  {% set rejected = latest.decisions|selectattr('status','equalto','rejected')|list if latest.status != 'completed' else [] %}
   {% set queued = latest.decisions|selectattr('status','equalto','waiting')|list %}
 {% endif %}
 
@@ -45,7 +45,7 @@
     <section class="card">
       <div class="card-head"><div><h2>Approval matrix</h2><div class="sub">Every office that must clear you, in routing order</div></div>
         <a class="btn btn-sm" href="{{ url_for('student.application', ref=latest.reference) }}">Open tracker {{ icon('arrow-right', 14) }}</a></div>
-      <div class="table-wrap"><table class="table">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Approval matrix"><table class="table">
         <thead><tr><th>Office</th><th>Status</th><th class="hide-sm">Officer</th><th class="hide-sm">Updated</th><th>Remarks</th></tr></thead>
         <tbody>{% for d in latest.decisions %}{% set st = d.display_status %}
           <tr>
@@ -54,7 +54,7 @@
             <td>{{ badge(st, 'In review' if st == 'pending' else ('Queued' if st == 'waiting' else None)) }}</td>
             <td class="hide-sm small nowrap">{{ d.officer.full_name if d.officer else '—' }}</td>
             <td class="hide-sm stamp">{{ d.decided_at|dt('%d %b, %H:%M') if d.decided_at else (d.activated_at|dt('%d %b') if d.activated_at else '—') }}</td>
-            <td><div class="remark {{ 'warn' if st == 'reupload' else ('bad' if st == 'rejected') }}">{% if d.comment %}{{ d.comment|truncate(90) }}{% elif st == 'approved' %}No outstanding items{% elif st == 'pending' %}Under review{% else %}Opens after earlier stages{% endif %}</div></td>
+            <td><div class="remark {{ 'warn' if st == 'reupload' else ('bad' if st == 'rejected') }}">{% if d.comment %}{{ d.comment|truncate(90) }}{% elif st == 'approved' %}No outstanding items{% elif st == 'pending' %}Under review{% elif st == 'skipped' %}Optional; cleared without it{% else %}Opens after earlier stages{% endif %}</div></td>
           </tr>{% endfor %}
         </tbody></table></div>
     </section>

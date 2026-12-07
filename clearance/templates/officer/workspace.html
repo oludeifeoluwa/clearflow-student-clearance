@@ -114,8 +114,13 @@
       </div>
     </form>
     {% else %}
+      {% if d.status == 'skipped' %}
+      <h3 class="block-title">No decision needed</h3>
+      <p class="small muted">Every mandatory office cleared this student, so this optional review was closed.</p>
+      {% else %}
       <h3 class="block-title">Decision recorded</h3>
       <p class="small muted">{{ d.display_status|status_label }} <span class="mono">{{ d.decided_at|dt }}</span>{% if d.officer %} by {{ d.officer.full_name }}{% endif %}. Decisions are locked once recorded; a rejected request returns to the queue if the student resubmits.</p>
+      {% endif %}
       {% if d.comment %}<div class="office-note {{ 'warn' if d.display_status == 'reupload' else ('bad' if d.status == 'rejected') }}">{{ d.comment }}</div>{% endif %}
     {% endif %}
 

@@ -4,7 +4,7 @@
 {% block content %}
 {% if req.status == 'draft' %}{% include "student/_wizard.html" %}{% else %}
 <div class="crumb"><a href="{{ url_for('student.application', ref=req.reference) }}">{{ icon('arrow-left', 14) }} Back to tracking</a> / <b class="mono">{{ req.reference }}</b></div>
-<div class="page-head"><div><h1>Application files</h1><p>Upload corrected or additional documents, then resubmit to the office that asked for them.</p></div></div>
+<div class="page-head"><div><h1>Application files</h1><p>Upload corrected or additional documents, then resubmit to the office that asked for them. Files already submitted stay on record.</p></div></div>
 {% endif %}
 {% set req_total = req.category.requirements|selectattr('is_required')|list|length %}
 <section class="card fieldset">

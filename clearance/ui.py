@@ -11,6 +11,7 @@ STATUS_LABELS = {
     "approved": "Approved",
     "rejected": "Rejected",
     "reupload": "Re-upload requested",
+    "skipped": "Not required",
 }
 
 OFFICE_ICONS = {"HOD": "flask", "FAC": "building", "LIB": "book", "BUR": "banknote", "SAD": "users",

@@ -1,16 +1,18 @@
 """Registration, login, logout and password reset."""
 import re
+import time
 
 from flask import (Blueprint, current_app, flash, g, redirect, render_template,
-                   request, url_for)
+                   request, session, url_for)
 from sqlalchemy import func
 
 from ..extensions import db
 from ..models import Department, Faculty, InstitutionalRecord, Setting, Student, User
-from ..security import (audit, home_for, is_locked, login_user, logout_user,
-                        make_reset_token, password_problems, register_failed_login,
-                        verify_reset_token)
-from ..services import send_email
+from ..security import (audit, email_token_matches, home_for, is_locked, login_required,
+                        login_user, logout_user, password_problems, register_failed_login,
+                        safe_path, verify_reset_token)
+from ..services import (email_check_available, mark_email_confirmed, password_reset_link,
+                        require_email_check, send_confirmation, send_email)
 
 bp = Blueprint("auth", __name__)
 
@@ -24,12 +26,6 @@ def _find_user(identifier):
         return User.query.filter(func.lower(User.email) == identifier.lower()).first()
     student = Student.query.filter(func.upper(Student.matric_no) == identifier.upper()).first()
     return student.user if student else None
-
-
-def _safe_next(target):
-    if target and target.startswith("/") and not target.startswith("//"):
-        return target
-    return None
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -49,7 +45,7 @@ def login():
             login_user(user)
             audit("auth.login", "user", user.id, user=user)
             db.session.commit()
-            resp = redirect(_safe_next(request.args.get("next")) or home_for(user))
+            resp = redirect(safe_path(request.args.get("next")) or home_for(user))
             if request.form.get("remember"):
                 resp.set_cookie("cf_id", identifier.strip()[:150], max_age=60 * 60 * 24 * 90, httponly=True,
                                 samesite="Lax", secure=current_app.config["SESSION_COOKIE_SECURE"])
@@ -137,12 +133,55 @@ def register():
             entry_year=record.entry_year if record else None))
         db.session.flush()
         audit("auth.register", "user", user.id, matric, user=user)
+        needs_check = email_check_available()
+        if needs_check:
+            require_email_check(user)
         login_user(user)
         db.session.commit()
-        flash(f"Welcome, {user.first_name}! " + ("Your account is verified against the student registry."
+        flash(f"Welcome, {user.first_name}! " + ("Your details were filled in from the student registry."
               if record else "Your account is ready. You can start your clearance now."), "success")
+        if needs_check:
+            _send_confirmation(user)
         return redirect(url_for("student.dashboard"))
     return render_template("auth/register.html", departments=departments, form=form, errors={})
+
+
+# ---------------------------------------------------------------- email confirmation
+def _send_confirmation(user):
+    link, status = send_confirmation(user)
+    session["confirm_sent"] = time.time()
+    if status == "failed":
+        flash("We couldn't send your confirmation email. Try again in a minute.", "danger")
+    elif current_app.debug and not current_app.config.get("MAIL_SERVER"):
+        flash(f'Development mode — email not configured. <a href="{link}">Confirm this email</a>.', "dev")
+    else:
+        flash(f"We sent a confirmation link to {user.email}.", "info")
+
+
+@bp.route("/confirm-email/resend", methods=["POST"])
+@login_required
+def resend_confirmation():
+    if g.user.email_pending:
+        if time.time() - session.get("confirm_sent", 0) < 60:
+            flash("We just sent a link. Wait a minute before asking for another.", "warning")
+        else:
+            _send_confirmation(g.user)
+    return redirect(home_for(g.user))
+
+
+@bp.route("/confirm-email/<token>")
+@login_required  # only the account's own holder can confirm, not whoever receives a stray email
+def confirm_email(token):
+    if not g.user.email_pending:
+        flash("Your email address is already confirmed.", "info")
+    elif email_token_matches(token, g.user):
+        mark_email_confirmed(g.user)
+        audit("auth.email_confirmed", "user", g.user.id)
+        db.session.commit()
+        flash("Email address confirmed.", "success")
+    else:
+        flash("That confirmation link is invalid, expired or for another account.", "danger")
+    return redirect(home_for(g.user))
 
 
 @bp.route("/forgot-password", methods=["GET", "POST"])
@@ -150,7 +189,7 @@ def forgot_password():
     if request.method == "POST":
         user = _find_user(request.form.get("identifier", ""))
         if user and user.is_active:
-            link = url_for("auth.reset_password", token=make_reset_token(user), _external=True)
+            link = password_reset_link(user)
             send_email(user.email, "Reset your clearance portal password",
                        f"Dear {user.full_name},\n\nUse this link within one hour to choose a new password:\n{link}\n\n"
                        "If you didn't ask for this, you can ignore this email.")
@@ -182,6 +221,7 @@ def reset_password(token):
             user.set_password(password)
             user.failed_logins = 0
             user.locked_until = None
+            mark_email_confirmed(user)  # the reset link went to this address
             audit("auth.password_reset", "user", user.id, user=user)
             db.session.commit()
             flash("Password updated. You can now sign in.", "success")

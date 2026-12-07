@@ -12,7 +12,7 @@
 </nav>
 <section class="card">
   {% if page.items %}
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Records"><table class="table">
     <thead><tr><th>Student</th><th class="hide-sm">Department</th><th class="hide-sm">Type</th><th>Reference</th><th>{{ 'Waiting' if status == 'pending' else 'Decided' }}</th><th>Status</th></tr></thead>
     <tbody>{% for d in page.items %}{% set s = d.request.student %}
       <tr class="clickable" data-href="{{ url_for('officer.review', decision_id=d.id) }}">

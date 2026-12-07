@@ -18,6 +18,7 @@
 .side-link.active .icon { color: var(--brand); }
 .side-link.active::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand); }
 .side-link .count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+@media (prefers-color-scheme: dark) { .side-link .count { background: #5a2a8c; } }
 .side-foot { flex: none; padding: 12px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
 .side-session { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
 .side-session .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; animation: pulse-ring 1.8s ease-out infinite; }

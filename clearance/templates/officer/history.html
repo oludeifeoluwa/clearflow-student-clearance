@@ -5,7 +5,7 @@
 <div class="page-head"><div><div class="eyebrow">{{ g.user.office.name }}</div><h1>My decisions</h1><p>A permanent record of every application you've approved or rejected.</p></div></div>
 <section class="card">
   {% if page.items %}
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Decision history"><table class="table">
     <thead><tr><th>Student</th><th>Reference</th><th>Decision</th><th class="hide-sm">Comment</th><th>When</th></tr></thead>
     <tbody>{% for l in page.items %}{% set s = l.decision.request.student %}
       <tr class="clickable" data-href="{{ url_for('officer.review', decision_id=l.decision_id) }}">

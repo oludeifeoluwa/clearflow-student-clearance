@@ -6,7 +6,7 @@
   <a class="btn btn-primary" href="{{ url_for('student.dashboard') }}">{{ icon('plus', 16) }} New application</a></div>
 <section class="card">
   {% if s.requests %}
-  <div class="table-wrap"><table class="table">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="My applications"><table class="table">
     <thead><tr><th>Reference</th><th>Type</th><th class="hide-sm">Submitted</th><th>Progress</th><th>Status</th></tr></thead>
     <tbody>
     {% for r in s.requests %}

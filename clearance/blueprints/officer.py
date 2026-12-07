@@ -37,7 +37,8 @@ def _workspace(selected=None):
         "pending": pending.count(),
         "overdue": pending.filter(ClearanceDecision.activated_at < datetime.now() - timedelta(hours=sla)).count(),
         "approved_today": base.filter(ClearanceDecision.status == "approved", ClearanceDecision.decided_at >= today).count(),
-        "flagged": base.filter(ClearanceDecision.status == "rejected").count(),
+        "flagged": base.filter(ClearanceDecision.status == "rejected",
+                               ClearanceRequest.status == "action_required").count(),
     }
     q = request.args.get("q", "").strip()
     page = _search(pending, q).order_by(ClearanceDecision.activated_at.asc()).paginate(per_page=6, error_out=False)

@@ -22,6 +22,10 @@
         <dt>Number</dt><dd class="mono">{{ cert.number }}</dd><dt>Code</dt><dd class="mono">{{ cert.verification_code }}</dd>
         <dt>Issued</dt><dd>{{ cert.issued_at|dt }}</dd><dt>Verified</dt><dd>{{ cert.verify_count }} times</dd></dl>
         <a class="small" href="{{ url_for('public.verify', number=cert.number, code=cert.verification_code) }}" target="_blank" rel="noopener">Open verification page →</a></div>
+      {% if not seal_ok %}
+      <form method="post" class="card-foot stack-sm" data-confirm="Re-seal with the current name and matric number? Check the student record first.">{{ csrf_field() }}<input type="hidden" name="action" value="reseal">
+        <p class="small" style="color:var(--warn)">The student's record changed after this certificate was sealed, so public verification fails. If the change is correct, re-seal it.</p><button class="btn btn-sm">Re-seal certificate</button></form>
+      {% endif %}
       <form method="post" class="card-foot stack-sm" {% if not cert.is_revoked %}data-confirm="Revoke this certificate? Verification will report it as revoked."{% endif %}>{{ csrf_field() }}
         {% if cert.is_revoked %}<p class="small">Reason: {{ cert.revoked_reason }}</p><input type="hidden" name="action" value="reinstate"><button class="btn btn-sm">Reinstate certificate</button>
         {% else %}<input type="hidden" name="action" value="revoke"><input class="input input-sm" name="reason" placeholder="Reason for revoking" required aria-label="Reason"><button class="btn btn-sm btn-bad">Revoke certificate</button>{% endif %}

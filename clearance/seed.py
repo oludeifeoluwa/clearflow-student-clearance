@@ -1,5 +1,10 @@
-"""Demo data so the system can be explored immediately after install."""
+"""Starter structure for a new install, the first administrator, and optional demo accounts.
+
+Demo accounts share a password that is printed in the README, so they are only created in
+local development or when explicitly asked for (DEMO_MODE=1 / init-db --demo)."""
 from datetime import date, timedelta
+
+from sqlalchemy import func
 
 from .extensions import db
 from .models import (Announcement, ClearanceCategory, Department, DocumentRequirement,
@@ -7,9 +12,77 @@ from .models import (Announcement, ClearanceCategory, Department, DocumentRequir
 
 DEMO_PASSWORD = "Password123"
 
+# (email, name, office code, department or faculty code for scoped offices, position)
+DEMO_OFFICERS = [
+    ("hod.csc@mtu.edu.ng", "Dr. Samuel Okon", "HOD", "CSC", "Head, Computer Science"),
+    ("hod.mth@mtu.edu.ng", "Dr. Helen Abiola", "HOD", "MTH", "Head, Mathematics"),
+    ("hod.mcb@mtu.edu.ng", "Dr. Victor Nwosu", "HOD", "MCB", "Head, Microbiology"),
+    ("hod.eee@mtu.edu.ng", "Engr. Bola Ahmed", "HOD", "EEE", "Head, Electrical Engineering"),
+    ("hod.cve@mtu.edu.ng", "Engr. Joy Ekanem", "HOD", "CVE", "Head, Civil Engineering"),
+    ("hod.acc@mtu.edu.ng", "Dr. Felix Adamu", "HOD", "ACC", "Head, Accounting"),
+    ("hod.bus@mtu.edu.ng", "Dr. Sola Martins", "HOD", "BUS", "Head, Business Administration"),
+    ("hod.eng@mtu.edu.ng", "Dr. Clara Umeh", "HOD", "ENG-L", "Head, English & Literary Studies"),
+    ("hod.his@mtu.edu.ng", "Dr. Musa Danladi", "HOD", "HIS", "Head, History"),
+    ("faculty.sci@mtu.edu.ng", "Mrs. Ruth Danjuma", "FAC", "SCI", "Faculty Officer, Science"),
+    ("faculty.eng@mtu.edu.ng", "Mr. Peter Akande", "FAC", "ENG", "Faculty Officer, Engineering"),
+    ("faculty.mgs@mtu.edu.ng", "Mrs. Lilian Obi", "FAC", "MGS", "Faculty Officer, Management Sciences"),
+    ("faculty.art@mtu.edu.ng", "Mr. Henry Cole", "FAC", "ART", "Faculty Officer, Arts"),
+    ("library@mtu.edu.ng", "Mr. Tunde Bakare", "LIB", None, "Circulation Librarian"),
+    ("bursary@mtu.edu.ng", "Mrs. Ngozi Eze", "BUR", None, "Bursary Officer"),
+    ("affairs@mtu.edu.ng", "Mr. Ibrahim Musa", "SAD", None, "Dean's Office"),
+    ("hostels@mtu.edu.ng", "Ms. Kemi Lawal", "HOS", None, "Hall Warden"),
+    ("sports@mtu.edu.ng", "Coach Daniel Obi", "SPT", None, "Sports Officer"),
+    ("registry@mtu.edu.ng", "Mr. Paul Etim", "REG", None, "Deputy Registrar"),
+]
+DEMO_ADMIN = "admin@mtu.edu.ng"
+DEMO_STUDENTS = ("amaka.johnson@student.mtu.edu.ng", "david.mensah@student.mtu.edu.ng",
+                 "chinedu.okafor@student.mtu.edu.ng")
 
-def seed_demo():
-    if User.query.first():
+
+# ---------------------------------------------------------------- administrators
+def create_admin(email, password, name="System Administrator"):
+    from .security import password_problems
+    email = email.strip().lower()
+    problems = password_problems(password)
+    if "@" not in email:
+        raise ValueError("Enter a valid administrator email.")
+    if password == DEMO_PASSWORD:
+        raise ValueError("The demo password is public. Choose another one.")
+    if problems:
+        raise ValueError("The administrator password needs " + ", ".join(problems) + ".")
+    if User.query.filter(func.lower(User.email) == email).first():
+        raise ValueError("That email is already in use.")
+    user = User(email=email, full_name=name.strip() or "System Administrator", role="admin")
+    user.set_password(password)
+    db.session.add(user)
+    db.session.commit()
+    return user
+
+
+def ensure_admin(email, password):
+    """Runs on every start, so it must never undo changes made in the app. It only creates the
+    first administrator, or replaces the public demo password on an existing one."""
+    if User.query.filter_by(role="admin").first() is None:
+        create_admin(email, password)
+        return "created"
+    user = User.query.filter(func.lower(User.email) == email.strip().lower(), User.role == "admin").first()
+    if user and password != DEMO_PASSWORD and user.check_password(DEMO_PASSWORD):
+        user.set_password(password)
+        db.session.commit()
+        return "moved off the demo password"
+    return None
+
+
+def accounts_with_demo_password():
+    emails = [DEMO_ADMIN, *(o[0] for o in DEMO_OFFICERS), *DEMO_STUDENTS]
+    users = User.query.filter(User.email.in_(emails), User.is_active.is_(True)).order_by(User.email).all()
+    return [u.email for u in users if u.check_password(DEMO_PASSWORD)]
+
+
+# ---------------------------------------------------------------- starter structure
+def seed_structure():
+    """Faculties, departments, offices, categories and workflows. No people. Admins can edit all of it."""
+    if Faculty.query.first() or Office.query.first() or ClearanceCategory.query.first():
         return
 
     # Faculties & departments
@@ -91,26 +164,33 @@ def seed_demo():
             db.session.add(DocumentRequirement(category=cat, name=name, description=desc, is_required=req,
                                                office=offices[office] if office else None))
 
-    # Users
+    for k, v in Setting.DEFAULTS.items():
+        if db.session.get(Setting, k) is None:
+            Setting.set(k, v)
+    db.session.commit()
+
+
+# ---------------------------------------------------------------- demo accounts
+def seed_demo():
+    if User.query.first():
+        return
+    seed_structure()
+    today = date.today()
+    depts = {d.code: d for d in Department.query}
+    faculties = {f.code: f for f in Faculty.query}
+    offices = {o.code: o for o in Office.query}
+
     def user(email, name, role, **kw):
         u = User(email=email, full_name=name, role=role, **kw)
         u.set_password(DEMO_PASSWORD)
         db.session.add(u)
         return u
 
-    admin = user("admin@mtu.edu.ng", "Grace Adeyemi", "admin", position="Systems Administrator")
-    user("hod.csc@mtu.edu.ng", "Dr. Samuel Okon", "officer", office=offices["HOD"],
-         scope_department=depts["CSC"], position="Head, Computer Science")
-    user("hod.eee@mtu.edu.ng", "Engr. Bola Ahmed", "officer", office=offices["HOD"],
-         scope_department=depts["EEE"], position="Head, Electrical Engineering")
-    user("faculty.sci@mtu.edu.ng", "Mrs. Ruth Danjuma", "officer", office=offices["FAC"],
-         scope_faculty=depts["CSC"].faculty, position="Faculty Officer, Science")
-    user("library@mtu.edu.ng", "Mr. Tunde Bakare", "officer", office=offices["LIB"], position="Circulation Librarian")
-    user("bursary@mtu.edu.ng", "Mrs. Ngozi Eze", "officer", office=offices["BUR"], position="Bursary Officer")
-    user("affairs@mtu.edu.ng", "Mr. Ibrahim Musa", "officer", office=offices["SAD"], position="Dean's Office")
-    user("hostels@mtu.edu.ng", "Ms. Kemi Lawal", "officer", office=offices["HOS"], position="Hall Warden")
-    user("sports@mtu.edu.ng", "Coach Daniel Obi", "officer", office=offices["SPT"], position="Sports Officer")
-    user("registry@mtu.edu.ng", "Mr. Paul Etim", "officer", office=offices["REG"], position="Deputy Registrar")
+    admin = user(DEMO_ADMIN, "Grace Adeyemi", "admin", position="Systems Administrator")
+    for email, name, code, scope, position in DEMO_OFFICERS:
+        user(email, name, "officer", office=offices[code], position=position,
+             scope_department=depts[scope] if code == "HOD" else None,
+             scope_faculty=faculties[scope] if code == "FAC" else None)
 
     # Registry records (some already registered, some available for self-registration)
     records = [
@@ -143,6 +223,4 @@ def seed_demo():
         title="Reviewing turnaround",
         body="Please aim to process pending clearance requests within 3 working days.",
         audience="officer", author=admin))
-    for k, v in Setting.DEFAULTS.items():
-        Setting.set(k, v)
     db.session.commit()

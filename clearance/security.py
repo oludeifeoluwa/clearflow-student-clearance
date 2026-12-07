@@ -49,6 +49,15 @@ def load_current_user():
     g.user = user
 
 
+def safe_path(target):
+    """The target if it is a path on this site, otherwise None. Browsers read \\ as / and drop control
+    characters, so both could hide a link to another site."""
+    if (target and target.startswith("/") and not target.startswith("//")
+            and "\\" not in target and target.isprintable()):
+        return target
+    return None
+
+
 def home_for(user):
     return url_for(ROLE_HOME.get(user.role, "public.home"))
 
@@ -127,6 +136,22 @@ def verify_reset_token(token):
     return user
 
 
+def _email_serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="confirm-email")
+
+
+def make_email_token(user):
+    return _email_serializer().dumps({"uid": user.id, "email": user.email})
+
+
+def email_token_matches(token, user):
+    try:
+        data = _email_serializer().loads(token, max_age=current_app.config["EMAIL_CONFIRM_MAX_AGE"])
+    except (BadSignature, SignatureExpired):
+        return False
+    return data.get("uid") == user.id and data.get("email") == user.email
+
+
 def password_problems(password):
     problems = []
     if len(password) < 8:
@@ -142,7 +167,7 @@ def password_problems(password):
 def audit(action, entity="", entity_id="", details="", user=None):
     actor = user or getattr(g, "user", None)
     try:
-        ip = request.headers.get("X-Forwarded-For", request.remote_addr or "")
+        ip = request.remote_addr  # ProxyFix has already applied X-Forwarded-For when BEHIND_PROXY is set
     except RuntimeError:
         ip = ""
     db.session.add(AuditLog(

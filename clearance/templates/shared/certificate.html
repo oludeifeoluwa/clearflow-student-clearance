@@ -13,6 +13,8 @@
 
   {% if cert.is_revoked %}
   <div class="cert-banner revoked"><span class="ok-dot">{{ icon('x', 18) }}</span><div><h3>Certificate revoked</h3><p>{{ cert.revoked_reason }}</p></div></div>
+  {% elif not seal_ok %}
+  <div class="cert-banner revoked"><span class="ok-dot">{{ icon('alert', 18) }}</span><div><h3>Certificate needs re-sealing</h3><p>Your record changed after this certificate was issued, so it won't verify. Ask the Academic Registry to re-seal it before you print it.</p></div></div>
   {% else %}
   <div class="cert-banner"><span class="ok-dot">{{ icon('check', 18) }}</span>
     <div><h3>Institutional Clearance Officially Approved</h3><p>All {{ req.mandatory_decisions|length }} mandatory units have signed and recorded digital seals.</p></div>

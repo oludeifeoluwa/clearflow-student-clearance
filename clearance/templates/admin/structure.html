@@ -13,7 +13,7 @@
           <button class="btn btn-sm btn-ghost">Save</button></form>
         <form method="post" action="{{ url_for('admin.structure_edit', kind='faculty', oid=fac.id) }}" data-confirm="Delete {{ fac.name }}?">{{ csrf_field() }}<input type="hidden" name="delete" value="1"><button class="btn btn-sm btn-ghost" aria-label="Delete faculty">{{ icon('trash', 15) }}</button></form>
       </div>
-      <div class="table-wrap"><table class="table compact"><tbody>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Departments in {{ fac.name }}"><table class="table compact"><tbody>
         {% for d in fac.departments %}
         <tr><td style="width:90px"><span class="mono small muted">{{ d.code }}</span></td>
           <td><form method="post" action="{{ url_for('admin.structure_edit', kind='department', oid=d.id) }}" class="row">{{ csrf_field() }}<input class="input input-sm" name="name" value="{{ d.name }}" aria-label="Department name"><button class="btn btn-sm btn-ghost">Save</button></form></td>

@@ -73,6 +73,7 @@
             <div class="office-meta">
               {% if d.status in ('approved','rejected') %}{{ st|status_label }} {{ d.decided_at|ago }}{% if show_officer and d.officer %} by {{ d.officer.full_name }}{% endif %}
               {% elif d.status == 'pending' %}Under review since {{ d.activated_at|dt('%d %b') }}
+              {% elif d.status == 'skipped' %}Optional review closed when the application was completed
               {% else %}Opens after stage {{ stage - 1 }} offices clear you{% endif %}
             </div>
             {% if d.comment %}<div class="office-note {{ 'warn' if st == 'reupload' else ('bad' if st == 'rejected') }}"><div class="who">{{ d.officer.full_name if d.officer else d.office.name }}</div>{{ d.comment }}</div>{% endif %}

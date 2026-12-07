@@ -15,9 +15,10 @@ from .extensions import db
 def create_app(config_class=Config):
     app = Flask(__name__, instance_path=INSTANCE_DIR)
     app.config.from_object(config_class)
-    if os.environ.get("BEHIND_PROXY", "0") == "1":
+    proxies = int(os.environ.get("BEHIND_PROXY") or 0)  # how many trusted proxies add to X-Forwarded-For
+    if proxies:
         from werkzeug.middleware.proxy_fix import ProxyFix
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=1, x_host=1)
     for key in ("UPLOAD_FOLDER", "BACKUP_FOLDER", "OUTBOX_FOLDER"):
         os.makedirs(app.config[key], exist_ok=True)
     os.makedirs(app.instance_path, exist_ok=True)
@@ -126,18 +127,55 @@ def create_app(config_class=Config):
 
     # ------------------------------------------------------------ CLI
     @app.cli.command("init-db")
-    @click.option("--demo/--no-demo", default=True, help="Load demo faculties, offices and users.")
+    @click.option("--demo/--no-demo", default=None,
+                  help="Also create demo accounts with a public password (default: only when DEMO_MODE=1).")
     def init_db(demo):
-        """Create tables (and optional demo data)."""
-        db.create_all()
+        """Create tables, starter faculties/offices/workflows and the first administrator."""
         from .branding import apply_branding
+        from .seed import accounts_with_demo_password, ensure_admin, seed_demo, seed_structure
+        from .services import close_leftover_reviews
+        db.create_all()
         n = apply_branding()
         if n:
             click.echo(f"Branding updated ({n} values).")
+        n = close_leftover_reviews()
+        if n:
+            click.echo(f"Closed {n} optional reviews left open on completed applications.")
+        if demo is None:
+            demo = app.config["DEMO_MODE"]
         if demo:
-            from .seed import seed_demo
             seed_demo()
+        else:
+            seed_structure()
+            email, password = os.environ.get("ADMIN_EMAIL"), os.environ.get("ADMIN_PASSWORD")
+            if email and password:
+                try:
+                    result = ensure_admin(email, password)
+                except ValueError as e:
+                    raise click.ClickException(str(e))
+                if result:
+                    click.echo(f"Administrator {email} {result}.")
+            if models.User.query.filter_by(role="admin").first() is None:
+                click.echo("No administrator yet. Set ADMIN_EMAIL and ADMIN_PASSWORD, or run: "
+                           "flask --app run create-admin", err=True)
+            exposed = accounts_with_demo_password()
+            if exposed:
+                click.echo("WARNING: these accounts still use the public demo password. Change or deactivate them: "
+                           + ", ".join(exposed), err=True)
         click.echo("Database ready.")
+
+    @app.cli.command("create-admin")
+    @click.option("--email", prompt=True)
+    @click.option("--name", prompt="Full name")
+    @click.password_option()
+    def create_admin_cmd(email, name, password):
+        """Create an administrator account."""
+        from .seed import create_admin
+        try:
+            create_admin(email, password, name)
+        except ValueError as e:
+            raise click.ClickException(str(e))
+        click.echo(f"Administrator {email} created.")
 
     @app.cli.command("seed-sample-activity")
     def seed_sample_activity():
@@ -160,9 +198,6 @@ def create_app(config_class=Config):
 
     with app.app_context():
         db.create_all()
-        if not app.config.get("TESTING") and models.User.query.count() == 0:
-            from .seed import seed_demo
-            seed_demo()
 
     return app
 

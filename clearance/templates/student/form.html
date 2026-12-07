@@ -12,12 +12,12 @@
     <span class="legend-title">1. Student Record Confirmation</span>
     <p class="intro">These details are verified against the institution's registry. Contact the Academic Registry if anything is outdated.</p>
     <div class="fields-3">
-      <div class="field"><label>Full legal name</label><input class="input" value="{{ s.user.full_name }}" readonly></div>
-      <div class="field"><label>Matriculation number</label><input class="input mono" value="{{ s.matric_no }}" readonly></div>
-      <div class="field"><label>Clearance category</label><input class="input" value="{{ req.category.name }} Clearance" readonly></div>
-      <div class="field"><label>Department</label><input class="input" value="{{ s.department.name }}" readonly></div>
-      <div class="field"><label>Programme</label><input class="input" value="{{ s.programme }}" readonly></div>
-      <div class="field"><label>Academic session</label><input class="input" value="{{ req.session_label }}" readonly></div>
+      <div class="field"><label for="ro-name">Full legal name</label><input id="ro-name" class="input" value="{{ s.user.full_name }}" readonly></div>
+      <div class="field"><label for="ro-matric">Matriculation number</label><input id="ro-matric" class="input mono" value="{{ s.matric_no }}" readonly></div>
+      <div class="field"><label for="ro-category">Clearance category</label><input id="ro-category" class="input" value="{{ req.category.name }} Clearance" readonly></div>
+      <div class="field"><label for="ro-department">Department</label><input id="ro-department" class="input" value="{{ s.department.name }}" readonly></div>
+      <div class="field"><label for="ro-programme">Programme</label><input id="ro-programme" class="input" value="{{ s.programme }}" readonly></div>
+      <div class="field"><label for="ro-session">Academic session</label><input id="ro-session" class="input" value="{{ req.session_label }}" readonly></div>
     </div>
   </section>
 

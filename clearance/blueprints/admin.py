@@ -14,6 +14,7 @@ from ..models import (Announcement, AuditLog, Certificate, ClearanceCategory,
                       ClearanceDecision, ClearanceRequest, Department, DocumentRequirement,
                       Faculty, InstitutionalRecord, Office, Setting, Student, User, WorkflowStep)
 from ..security import audit, password_problems, roles_required
+from ..services import certificate_digest, mark_email_confirmed, seal_intact, staffing_gaps
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -36,6 +37,22 @@ def _date(name):
         return datetime.strptime(v, "%Y-%m-%d").date() if v else None
     except ValueError:
         return None
+
+
+def _valid_session(label):
+    """An academic session such as 2025/2026: two years in a row."""
+    m = re.fullmatch(r"([0-9]{4})/([0-9]{4})", label)
+    return bool(m) and int(m[2]) == int(m[1]) + 1
+
+
+SESSION_HELP = "Enter the academic session as two years in a row, such as 2025/2026."
+
+
+def _csv_safe(value):
+    """Stop Excel and Sheets from running user-supplied text as a formula."""
+    if isinstance(value, str) and value.lstrip(" ").startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
+        return "'" + value
+    return value
 
 
 # ===================================================================== dashboard
@@ -83,14 +100,17 @@ def dashboard():
     by_day = {str(d): c for d, c in rows}
     trend = [(start + timedelta(days=i), by_day.get(str(start + timedelta(days=i)), 0)) for i in range(14)]
     return render_template("admin/dashboard.html", stats=stats, offices=offices, max_pending=max_pending,
-                           recent=recent, trail=trail, window=window, categories=cats,
+                           recent=recent, trail=trail, gaps=staffing_gaps(), window=window, categories=cats,
                            trend=trend, trend_max=max([c for _, c in trend] + [1]))
 
 
 @bp.route("/rules", methods=["POST"])
 def rules():
     session_label = _clean("current_session", 20)
-    if re.fullmatch(r"\d{4}/\d{4}", session_label or ""):
+    if session_label and not _valid_session(session_label):
+        flash(SESSION_HELP, "danger")
+        return redirect(url_for("admin.dashboard"))
+    if session_label:
         Setting.set("current_session", session_label)
     sla = request.form.get("sla_hours", type=int)
     if sla and 1 <= sla <= 720:
@@ -216,6 +236,9 @@ def user_edit(uid):
             audit("user.update", "user", user.id, f"{user.role}: {user.email}")
             db.session.commit()
             flash("Account updated.", "success")
+            if user.student and any(r.certificate and not seal_intact(r.certificate) for r in user.student.requests):
+                flash("This student's certificate no longer matches their record. "
+                      "Open their application and re-seal it.", "warning")
             return redirect(url_for("admin.user_edit", uid=user.id))
         db.session.rollback()
         user = db.session.get(User, uid)
@@ -234,6 +257,17 @@ def user_toggle(uid):
         db.session.commit()
         flash(f"{user.full_name} {'reactivated' if user.is_active else 'deactivated'}.", "info")
     return redirect(request.referrer or url_for("admin.users"))
+
+
+@bp.route("/users/<int:uid>/confirm-email", methods=["POST"])
+def user_confirm_email(uid):
+    user = db.get_or_404(User, uid)
+    if user.email_pending:
+        mark_email_confirmed(user)
+        audit("user.confirm_email", "user", user.id, user.email)
+        db.session.commit()
+        flash(f"Email confirmed for {user.full_name}.", "success")
+    return redirect(url_for("admin.user_edit", uid=uid))
 
 
 # ===================================================================== registry
@@ -315,6 +349,8 @@ def structure_edit(kind, oid):
             audit(f"{kind}.delete", kind, obj.code, obj.name)
             db.session.commit()
             flash(f"{obj.name} deleted.", "info")
+    elif kind == "faculty" and Faculty.query.filter(Faculty.name == _clean("name"), Faculty.id != oid).first():
+        flash("Another faculty uses that name.", "danger")
     else:
         obj.name = _clean("name") or obj.name
         audit(f"{kind}.update", kind, obj.code, obj.name)
@@ -382,6 +418,9 @@ def category(cid):
     if request.method == "POST":
         action = request.form.get("action")
         if action == "details":
+            if ClearanceCategory.query.filter(ClearanceCategory.name == _clean("name", 100), ClearanceCategory.id != cid).first():
+                flash("Another category uses that name. Nothing was saved.", "danger")
+                return redirect(url_for("admin.category", cid=cid))
             cat.name = _clean("name", 100) or cat.name
             cat.description = (request.form.get("description") or "").strip()[:2000]
             cat.instructions = (request.form.get("instructions") or "").strip()[:4000]
@@ -393,9 +432,9 @@ def category(cid):
                 db.session.rollback()
                 return redirect(url_for("admin.category", cid=cid))
             cat.is_active = request.form.get("is_active") == "on"
-            if cat.is_active and not cat.steps:
+            if cat.is_active and not cat.can_complete:
                 cat.is_active = False
-                flash("Add at least one clearance office before activating.", "warning")
+                flash("Add at least one active, mandatory clearance office before activating.", "warning")
             audit("category.update", "category", cat.code, f"period {cat.period_start}–{cat.period_end}, active={cat.is_active}")
             flash("Category settings saved.", "success")
         elif action == "add_step":
@@ -433,6 +472,12 @@ def category(cid):
             audit("requirement.remove", "category", cat.code, doc.name)
             db.session.delete(doc)
             flash("Document requirement removed.", "info")
+        db.session.flush()
+        db.session.expire(cat, ["steps"])
+        if cat.is_active and not cat.can_complete:
+            cat.is_active = False
+            audit("category.close", "category", cat.code, "no mandatory office left")
+            flash(f"{cat.name} was closed because it has no mandatory office left. Add one, then activate it again.", "warning")
         db.session.commit()
         return redirect(url_for("admin.category", cid=cid))
     stages = {}
@@ -503,6 +548,12 @@ def application(rid):
             cert.is_revoked, cert.revoked_reason = False, ""
             audit("certificate.reinstate", "certificate", cert.number)
             flash("Certificate reinstated.", "success")
+        elif request.form.get("action") == "reseal" and not seal_intact(cert):
+            old = cert.digest or ""
+            cert.digest = certificate_digest(cert)
+            audit("certificate.reseal", "certificate", cert.number,
+                  f"{req.student.user.full_name} ({req.student.matric_no}); previous seal {old[:12]}")
+            flash("Certificate re-sealed. Copies printed earlier have an old QR code and must be reprinted.", "success")
         db.session.commit()
         return redirect(url_for("admin.application", rid=rid))
     stages = {}
@@ -510,7 +561,8 @@ def application(rid):
         stages.setdefault(d.stage, []).append(d)
     logs = AuditLog.query.filter_by(entity="request", entity_id=req.reference or str(req.id)) \
         .order_by(AuditLog.created_at.desc()).all()
-    return render_template("admin/application.html", req=req, stages=stages, logs=logs)
+    return render_template("admin/application.html", req=req, stages=stages, logs=logs,
+                           seal_ok=seal_intact(req.certificate) if req.certificate else True)
 
 
 # ===================================================================== reports
@@ -547,7 +599,8 @@ def export_csv():
                 "Status", "Progress %", "Submitted", "Completed", "Certificate", "Rejections"])
     for r in _filtered_requests().order_by(ClearanceRequest.submitted_at.desc()):
         s = r.student
-        w.writerow([r.reference, s.matric_no, s.user.full_name, s.faculty.name, s.department.name, s.programme,
+        w.writerow(_csv_safe(v) for v in [
+                    r.reference, s.matric_no, s.user.full_name, s.faculty.name, s.department.name, s.programme,
                     s.level, r.category.name, r.status, r.progress,
                     r.submitted_at and r.submitted_at.strftime("%Y-%m-%d %H:%M"),
                     r.completed_at and r.completed_at.strftime("%Y-%m-%d %H:%M"),
@@ -600,6 +653,10 @@ def audit_log():
 @bp.route("/settings", methods=["GET", "POST"])
 def settings():
     if request.method == "POST":
+        session_label = _clean("current_session", 200)
+        if session_label and not _valid_session(session_label):
+            flash(SESSION_HELP + " Nothing was saved.", "danger")
+            return redirect(url_for("admin.settings"))
         for key in ("institution_name", "institution_motto", "registrar_name", "current_session",
                     "product_name", "support_email"):
             Setting.set(key, _clean(key, 200) or Setting.get(key))

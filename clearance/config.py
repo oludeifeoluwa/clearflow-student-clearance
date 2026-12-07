@@ -51,6 +51,7 @@ class Config:
     MAX_FAILED_LOGINS = 5
     LOCKOUT_MINUTES = 15
     PASSWORD_RESET_MAX_AGE = 3600  # seconds
+    EMAIL_CONFIRM_MAX_AGE = 3 * 24 * 3600  # seconds
 
     # Email (optional). Without MAIL_SERVER, mail is written to instance/outbox.
     MAIL_SERVER = os.environ.get("MAIL_SERVER")
@@ -60,7 +61,12 @@ class Config:
     MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") == "1"
     MAIL_FROM = os.environ.get("MAIL_FROM", "clearance@university.edu")
 
+    # Public address used in emailed links, e.g. https://clearance.mtu.edu.ng. Never taken from the
+    # request, whose Host header can be forged. Render sets RENDER_EXTERNAL_URL itself.
+    SITE_URL = (os.environ.get("SITE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").rstrip("/")
+
     INSTITUTION_NAME = os.environ.get("INSTITUTION_NAME", "Mountain Top University")
+    # Lets init-db create demo accounts, whose password is public. Never enable on a real site.
     DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
     PREFERRED_URL_SCHEME = os.environ.get("PREFERRED_URL_SCHEME", "http")
 
